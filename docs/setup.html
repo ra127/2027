@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Set passphrase</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="gate">
+<main class="gate-box">
+<h1>Set your passphrase</h1>
+<p class="muted">This runs only in your browser. Your passphrase never leaves this page. Let LastPass generate and save a long one when it offers.</p>
+<form id="f" autocomplete="on">
+<label for="u">Username</label>
+<input id="u" name="username" autocomplete="username" value="rabah" required>
+<label for="p">New passphrase</label>
+<input id="p" name="new-password" type="password" autocomplete="new-password" minlength="12" required>
+<label for="p2">Repeat passphrase</label>
+<input id="p2" name="confirm-password" type="password" autocomplete="new-password" minlength="12" required>
+<button type="submit">Create lock</button>
+<p id="msg" class="msg" role="status"></p>
+</form>
+<section id="out" hidden>
+<h2>Done. Send this to Claude</h2>
+<p class="muted">This block is your lock, already encrypted with your passphrase, so it's safe to paste in the chat. It contains no passphrase.</p>
+<textarea id="keys" readonly rows="8"></textarea>
+<button id="copy" type="button">Copy</button>
+</section>
+</main>
+<script src="crypto.js"></script>
+<script>
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const p = document.getElementById('p').value, p2 = document.getElementById('p2').value, msg = document.getElementById('msg');
+  if (p !== p2) { msg.textContent = 'The two passphrases differ.'; return; }
+  if (p.length < 12) { msg.textContent = 'Use at least 12 characters, ideally a 4 to 6 word passphrase.'; return; }
+  msg.textContent = 'Creating keys...';
+  const pair = await crypto.subtle.generateKey({name: 'RSA-OAEP', modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256'}, true, ['encrypt', 'decrypt']);
+  const spki = await crypto.subtle.exportKey('spki', pair.publicKey);
+  const pkcs8 = await crypto.subtle.exportKey('pkcs8', pair.privateKey);
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await passKey(p, salt, ['encrypt']);
+  const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, k, pkcs8);
+  const keys = {v: 1, pub: b64.enc(spki), wrapped: {salt: b64.enc(salt), iv: b64.enc(iv), ct: b64.enc(ct), iter: ITER}};
+  document.getElementById('keys').value = JSON.stringify(keys);
+  document.getElementById('out').hidden = false;
+  msg.textContent = 'Lock created. Save the passphrase in LastPass if it asks.';
+});
+document.getElementById('copy').addEventListener('click', async () => {
+  const t = document.getElementById('keys');
+  try { await navigator.clipboard.writeText(t.value); document.getElementById('copy').textContent = 'Copied'; }
+  catch { t.select(); document.getElementById('copy').textContent = 'Press Cmd+C'; }
+});
+</script>
+</body>
+</html>

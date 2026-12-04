@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Investments</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="gate" class="gate" hidden>
+<main class="gate-box">
+<h1>Investments</h1>
+<p class="muted">Private page. Enter your passphrase to unlock.</p>
+<form id="login" autocomplete="on">
+<label for="u">Username</label>
+<input id="u" name="username" autocomplete="username" value="rabah" required>
+<label for="p">Passphrase</label>
+<input id="p" name="password" type="password" autocomplete="current-password" required autofocus>
+<label class="check"><input id="trust" type="checkbox" checked> Remember this Mac</label>
+<button type="submit">Unlock</button>
+<p id="msg" class="msg" role="status"></p>
+</form>
+</main>
+</div>
+
+<div id="app" hidden>
+<div class="wrap">
+<header class="top">
+<div>
+<h1>Investments dashboard</h1>
+<p class="lede" id="lede"></p>
+</div>
+<button id="lock" class="ghost" type="button">Lock</button>
+</header>
+
+<section class="card" id="crypto">
+<div class="verdict"><h2>Crypto: exit or buy?</h2><span id="verdict"></span></div>
+<p class="sub" id="sigsrc"></p>
+<div class="row2">
+<div id="signals"></div>
+<div class="scroll">
+<table><thead><tr><th>Coin</th><th class="n">Price</th><th class="n">24h</th><th class="n">From high</th></tr></thead><tbody id="assets"></tbody></table>
+<p class="note" id="assetnote"></p>
+</div>
+</div>
+</section>
+
+<section class="card" id="broadcom">
+<h2>Broadcom (AVGO): levels for the week</h2>
+<p class="sub">Levels combine several technical sources and options positioning. Treat them as zones, not exact prices.</p>
+<div class="stats" id="stats"></div>
+<div class="live"><button id="refresh" type="button">Refresh now</button><p id="livemsg" class="sub" role="status">Shows the weekly analysis. Refresh pulls the live price and today's pivot levels.</p></div>
+<div class="row2">
+<div class="ladder" id="ladder" role="img" aria-label="Broadcom support and resistance levels around the latest price"></div>
+<div><h3>What to watch</h3><ul class="watch" id="watch"></ul></div>
+</div>
+</section>
+
+<section class="card" id="preipo">
+<h2>Pre-IPO deals worth a look</h2>
+<p class="sub">Names popular on EquityZen and close to listing, from public sources. Check live availability in your EquityZen account.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Company</th><th>Last valuation</th><th>IPO status</th><th>View</th><th>Why</th></tr></thead><tbody id="deals"></tbody></table></div>
+<h3>EquityZen vs Forge vs Clarity, for a Czech resident</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Platform</th><th>Minimum</th><th>Buyer fee</th><th>Open to you?</th><th>Notes</th></tr></thead><tbody id="plats"></tbody></table></div>
+</section>
+<p class="note" id="foot"></p>
+</div>
+</div>
+
+<script src="crypto.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids); return e; };
+const usd = v => v == null ? '—' : v < 1 ? '$' + v.toFixed(4) : '$' + v.toLocaleString('en-US', {maximumFractionDigits: v < 1000 ? 2 : 0});
+const pct = v => v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(1) + '%';
+const LABEL = {buy: 'Buy zone', sell: 'Exit signal', neutral: 'Neutral'};
+let D = null, LIVE = null;
+
+// Live refresh: Binance's AVGOUSDT perpetual tracks the Nasdaq share and its public API
+// allows browser requests without a key. It trades around the clock, so outside US market
+// hours it reflects where the stock is indicated, not the last Nasdaq trade.
+async function liveRefresh() {
+  const btn = $('refresh'), msg = $('livemsg');
+  btn.disabled = true; msg.textContent = 'Fetching live data...';
+  try {
+    const r = await fetch('https://fapi.binance.com/fapi/v1/klines?symbol=AVGOUSDT&interval=1d&limit=210', {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const k = (await r.json()).map(c => ({h: +c[2], l: +c[3], c: +c[4]}));
+    if (k.length < 2) throw new Error('not enough data');
+    const price = k[k.length - 1].c, prev = k[k.length - 2];
+    const P = (prev.h + prev.l + prev.c) / 3, rng = prev.h - prev.l;
+    const sma = n => k.length >= n ? k.slice(-n).reduce((s, x) => s + x.c, 0) / n : null;
+    let g = 0, lo = 0; for (let i = k.length - 14; i < k.length; i++) { const d = k[i].c - k[i - 1].c; d > 0 ? g += d : lo -= d; }
+    const rsi = lo === 0 ? 100 : 100 - 100 / (1 + g / lo);
+    LIVE = {price, levels: [
+      {level: "Today's R2", price: P + rng, kind: 'live'}, {level: "Today's R1", price: 2 * P - prev.l, kind: 'live'},
+      {level: "Today's pivot", price: P, kind: 'live'},
+      {level: "Today's S1", price: 2 * P - prev.h, kind: 'live'}, {level: "Today's S2", price: P - rng, kind: 'live'}]};
+    const all = D.avgo_levels.concat(LIVE.levels);
+    const sup = all.filter(x => x.price < price).sort((a, b) => b.price - a.price)[0];
+    const res = all.filter(x => x.price > price).sort((a, b) => a.price - b.price)[0];
+    const s50 = sma(50), s200 = sma(200);
+    const t = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+    msg.textContent = 'Live at ' + t + ': ' + usd(price) + ', ' + (price >= P ? 'above' : 'below') + " today's pivot (" + usd(P) + '). Nearest support ' + (sup ? usd(sup.price) + ' (' + sup.level + ')' : 'none listed') +
+      ', nearest resistance ' + (res ? usd(res.price) + ' (' + res.level + ')' : 'none listed') + '. RSI ' + rsi.toFixed(0) +
+      (s50 ? ', 50-day ' + usd(s50) : '') + (s200 ? ', 200-day ' + usd(s200) : '') + '. Source: Binance AVGOUSDT perpetual.';
+    ladder();
+  } catch (e) {
+    msg.textContent = 'Live data could not be reached (' + e.message + '). The weekly analysis below still stands.';
+  } finally { btn.disabled = false; }
+}
+$('refresh').addEventListener('click', liveRefresh);
+
+function render(d) {
+  D = d;
+  const sig = d.crypto_signals, sells = sig.filter(r => r.state === 'sell').length, buys = sig.filter(r => r.state === 'buy').length;
+  const st = sells >= 2 ? 'sell' : buys >= 2 ? 'buy' : 'neutral';
+  $('lede').textContent = d.summary + ' Updated ' + d.updated + '. Information only, not financial advice.';
+  $('verdict').replaceChildren(el('span', {className: 'pill s-' + st, textContent: sells >= 2 ? 'Exit signals: ' + sells + ' of ' + sig.length : buys >= 2 ? 'No exit signal. ' + buys + ' of ' + sig.length + ' in buy zone' : 'No clear signal'}));
+  $('sigsrc').textContent = d.signals_note;
+  $('signals').replaceChildren(...sig.map(r => {
+    const dot = el('div', {className: 'dot'}); dot.style.left = Math.max(2, Math.min(98, r.pos * 100)) + '%';
+    const b = el('span', {textContent: 'Exit: ' + r.sell_when}); b.style.textAlign = 'right';
+    return el('div', {className: 'sig'},
+      el('div', {className: 'sig-top'}, el('h3', {textContent: r.signal}), el('span', {className: 'pill s-' + r.state, textContent: LABEL[r.state] || r.state})),
+      el('div', {}, el('span', {textContent: r.display}), el('span', {className: 'sub', textContent: ' · ' + r.metric})),
+      el('div', {className: 'track'}, dot),
+      el('div', {className: 'ends'}, el('span', {textContent: 'Buy: ' + r.buy_when}), b));
+  }));
+  $('assets').replaceChildren(...d.crypto_assets.map(r => el('tr', {},
+    el('td', {textContent: r.asset}), el('td', {className: 'n', textContent: usd(r.price)}),
+    el('td', {className: 'n ' + (r.chg_24h < 0 ? 'down' : 'up'), textContent: pct(r.chg_24h)}), el('td', {className: 'n', textContent: pct(r.pct_below_ath)}))));
+  $('assetnote').textContent = d.crypto_assets.map(r => r.asset + ' high ' + usd(r.ath) + ' (' + r.ath_date + ')').join(', ') + '.';
+  const S = d.avgo_stats[0];
+  $('stats').replaceChildren(...[[usd(S.close), 'Close, ' + S.close_date], [usd(S.premarket), 'Latest quote'], [String(S.rsi14), 'RSI 14'], [usd(S.target_avg), 'Avg analyst target'], [S.earnings_date, 'Next earnings']]
+    .map(([v, l]) => el('div', {className: 'stat'}, el('b', {textContent: v}), el('span', {textContent: l}))));
+  $('watch').replaceChildren(...d.avgo_watch.map(r => el('li', {}, el('span', {className: 'when', textContent: r.when}), el('div', {}, el('b', {textContent: r.item}), el('p', {textContent: r.detail})))));
+  const pill = v => el('span', {className: 'pill s-' + (/worth/i.test(v) ? 'buy' : /pass/i.test(v) ? 'sell' : 'neutral'), textContent: v});
+  $('deals').replaceChildren(...d.preipo.map(r => el('tr', {}, el('td', {}, el('b', {textContent: r.company})), el('td', {textContent: r.valuation}), el('td', {textContent: r.ipo}), el('td', {}, pill(r.view)), el('td', {textContent: r.why}))));
+  $('plats').replaceChildren(...d.platforms.map(r => el('tr', {}, el('td', {}, el('b', {textContent: r.platform})), el('td', {textContent: r.minimum}), el('td', {textContent: r.buyer_fee}), el('td', {textContent: r.czech}), el('td', {textContent: r.notes}))));
+  $('foot').textContent = 'Sources: ' + d.sources + '.';
+  $('gate').hidden = true; $('app').hidden = false;
+  ladder();
+}
+
+function ladder() {
+  if (!D) return;
+  const box = $('ladder'), W = box.clientWidth, H = box.clientHeight, S = D.avgo_stats[0];
+  let L = D.avgo_levels;
+  if (!W) return;
+  const prices = L.map(r => r.price).concat([S.close, S.premarket]);
+  if (LIVE) { L = L.concat(LIVE.levels).sort((a, b) => b.price - a.price); prices.push(LIVE.price, ...LIVE.levels.map(r => r.price)); }
+  const lo = Math.min(...prices) - 5, hi = Math.max(...prices) + 5, mt = 14, mb = 14, ml = 52;
+  const y = v => mt + (hi - v) / (hi - lo) * (H - mt - mb);
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+  const mk = (tag, at, txt) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; svg.append(e); return e; };
+  const col = k => k === 'support' ? 'var(--ok)' : k === 'resistance' ? 'var(--bad)' : k === 'live' ? 'var(--acc)' : 'var(--mut)';
+  let prev = -99, prevR = -99;
+  L.forEach(r => {
+    const yy = y(r.price), ty = Math.max(yy + 4, prev + 14), ry = Math.max(yy - 5, prevR + 15); prev = ty; prevR = ry;
+    mk('line', {x1: ml, x2: W - 4, y1: yy, y2: yy, stroke: col(r.kind), 'stroke-width': 1.5, 'stroke-dasharray': r.kind === 'pivot' || r.kind === 'live' ? '4 3' : ''});
+    mk('text', {x: ml - 6, y: ty, 'text-anchor': 'end'}, r.price.toFixed(0));
+    mk('text', {x: W - 6, y: ry, 'text-anchor': 'end'}, W < 460 ? r.level.split(',')[0] : r.level);
+  });
+  [[S.close, 'Close ' + usd(S.close), 'var(--ink)'], [S.premarket, 'Latest ' + usd(S.premarket), 'var(--mut)']].forEach(([v, t, c], i) => {
+    const yy = y(v);
+    mk('circle', {cx: ml + 14 + i * 22, cy: yy, r: 6, fill: c});
+    mk('text', {x: ml + 26 + i * 22, y: yy + (i ? 4 : -8), 'font-weight': 600}, t);
+  });
+  if (LIVE) {
+    const yy = y(LIVE.price);
+    mk('circle', {cx: ml + 80, cy: yy, r: 7, fill: 'var(--acc)'});
+    mk('text', {x: ml + 92, y: yy + 4, 'font-weight': 700, fill: 'var(--acc)'}, 'Live ' + usd(LIVE.price));
+  }
+  box.replaceChildren(svg);
+}
+const ro = new ResizeObserver(ladder); ro.observe($('ladder'));
+
+async function fetchJSON(u) { const r = await fetch(u + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }
+
+async function boot() {
+  const saved = await store.get();
+  if (saved) {
+    try { render(await decryptData(saved, await fetchJSON('data.enc.json'))); return; }
+    catch { await store.clear(); }
+  }
+  $('gate').hidden = false;
+}
+
+$('login').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('msg'); msg.textContent = 'Unlocking...';
+  let priv;
+  try { priv = await unlockPrivateKey(await fetchJSON('keys.json'), $('p').value); }
+  catch { msg.textContent = 'Wrong passphrase.'; return; }
+  try {
+    const data = await decryptData(priv, await fetchJSON('data.enc.json'));
+    if ($('trust').checked) await store.put(priv); else await store.clear();
+    msg.textContent = ''; render(data);
+  } catch { msg.textContent = 'Unlocked, but the data could not be read. It may be mid-update; try again shortly.'; }
+});
+
+$('lock').addEventListener('click', async () => { await store.clear(); D = null; $('app').hidden = true; $('p').value = ''; $('gate').hidden = false; });
+
+boot();
+}
+</script>
+</body>
+</html>
