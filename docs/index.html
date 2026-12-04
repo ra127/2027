@@ -56,7 +56,7 @@
 <h2>Broadcom (AVGO): levels for the week</h2>
 <p class="sub">Levels combine several technical sources and options positioning. Treat them as zones, not exact prices.</p>
 <div class="stats" id="stats"></div>
-<div class="live"><button id="refresh" type="button">Refresh now</button><p id="livemsg" class="sub" role="status">Shows the weekly analysis. Refresh pulls the live price and today's pivot levels.</p></div>
+<div class="live"><button id="refresh" type="button">Refresh now</button><p id="livemsg" class="sub" role="status">Refresh moves the blue dot to the live price; the levels stay as this week's analysis.</p></div>
 <div class="row2">
 <div class="ladder" id="ladder" role="img" aria-label="Broadcom support and resistance levels around the latest price"></div>
 <div><h3>What to watch</h3><ul class="watch" id="watch"></ul></div>
@@ -89,32 +89,24 @@ let D = null, LIVE = null;
 // hours it reflects where the stock is indicated, not the last Nasdaq trade.
 async function liveRefresh() {
   const btn = $('refresh'), msg = $('livemsg');
-  btn.disabled = true; msg.textContent = 'Fetching live data...';
+  btn.disabled = true; msg.textContent = 'Fetching the live price...';
   try {
-    const r = await fetch('https://fapi.binance.com/fapi/v1/klines?symbol=AVGOUSDT&interval=1d&limit=210', {cache: 'no-store'});
+    const r = await fetch('https://fapi.binance.com/fapi/v1/ticker/price?symbol=AVGOUSDT', {cache: 'no-store'});
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    const k = (await r.json()).map(c => ({h: +c[2], l: +c[3], c: +c[4]}));
-    if (k.length < 2) throw new Error('not enough data');
-    const price = k[k.length - 1].c, prev = k[k.length - 2];
-    const P = (prev.h + prev.l + prev.c) / 3, rng = prev.h - prev.l;
-    const sma = n => k.length >= n ? k.slice(-n).reduce((s, x) => s + x.c, 0) / n : null;
-    let g = 0, lo = 0; for (let i = k.length - 14; i < k.length; i++) { const d = k[i].c - k[i - 1].c; d > 0 ? g += d : lo -= d; }
-    const rsi = lo === 0 ? 100 : 100 - 100 / (1 + g / lo);
-    LIVE = {price, levels: [
-      {level: "Today's R2", price: P + rng, kind: 'live'}, {level: "Today's R1", price: 2 * P - prev.l, kind: 'live'},
-      {level: "Today's pivot", price: P, kind: 'live'},
-      {level: "Today's S1", price: 2 * P - prev.h, kind: 'live'}, {level: "Today's S2", price: P - rng, kind: 'live'}]};
-    const all = D.avgo_levels.concat(LIVE.levels);
-    const sup = all.filter(x => x.price < price).sort((a, b) => b.price - a.price)[0];
-    const res = all.filter(x => x.price > price).sort((a, b) => a.price - b.price)[0];
-    const s50 = sma(50), s200 = sma(200);
+    const price = parseFloat((await r.json()).price);
+    if (!isFinite(price)) throw new Error('no price');
+    LIVE = {price};
+    const L = D.avgo_levels;
+    const sup = L.filter(x => x.price < price).sort((a, b) => b.price - a.price)[0];
+    const res = L.filter(x => x.price > price).sort((a, b) => a.price - b.price)[0];
+    const pc = v => ((v - price) / price * 100).toFixed(1) + '%';
     const t = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
-    msg.textContent = 'Live at ' + t + ': ' + usd(price) + ', ' + (price >= P ? 'above' : 'below') + " today's pivot (" + usd(P) + '). Nearest support ' + (sup ? usd(sup.price) + ' (' + sup.level + ')' : 'none listed') +
-      ', nearest resistance ' + (res ? usd(res.price) + ' (' + res.level + ')' : 'none listed') + '. RSI ' + rsi.toFixed(0) +
-      (s50 ? ', 50-day ' + usd(s50) : '') + (s200 ? ', 200-day ' + usd(s200) : '') + '. Source: Binance AVGOUSDT perpetual.';
+    msg.textContent = 'Live at ' + t + ': ' + usd(price) + '. ' +
+      (res ? 'Next resistance ' + usd(res.price) + ' (' + res.level + '), ' + pc(res.price) + ' above. ' : 'Above all listed resistance. ') +
+      (sup ? 'Next support ' + usd(sup.price) + ' (' + sup.level + '), ' + pc(sup.price).replace('-', '') + ' below.' : 'Below all listed support.');
     ladder();
   } catch (e) {
-    msg.textContent = 'Live data could not be reached (' + e.message + '). The weekly analysis below still stands.';
+    msg.textContent = 'The live price could not be reached (' + e.message + '). The weekly levels still stand.';
   } finally { btn.disabled = false; }
 }
 $('refresh').addEventListener('click', liveRefresh);
@@ -182,7 +174,7 @@ function ladder() {
   let L = D.avgo_levels;
   if (!W) return;
   const prices = L.map(r => r.price).concat([S.close, S.premarket]);
-  if (LIVE) { L = L.concat(LIVE.levels).sort((a, b) => b.price - a.price); prices.push(LIVE.price, ...LIVE.levels.map(r => r.price)); }
+  if (LIVE) prices.push(LIVE.price);
   const lo = Math.min(...prices) - 5, hi = Math.max(...prices) + 5, mt = 14, mb = 14, ml = 52;
   const y = v => mt + (hi - v) / (hi - lo) * (H - mt - mb);
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
