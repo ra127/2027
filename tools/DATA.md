@@ -117,4 +117,5 @@
 Notes:
 - `crypto_signals.state` is `buy`, `sell` or `neutral`; `pos` is 0 (buy end) to 1 (exit end) on the gauge.
 - `avgo_levels.kind` is `support`, `resistance` or `pivot`.
+- `preipo.halal` is `pass` or `fail` (Shariah screen: no interest-based lending or finance, alcohol, gambling, pork, adult, weapons, tobacco; fail on known heavy debt above about 33% of value). `preipo.halal_note` says why in one short sentence. Only `pass` rows are shown; `fail` rows are listed as left out. Never mark a company `Worth a look` unless it passes.
 - `preipo.view` is `Worth a look`, `Watch` or `Pass for now`.
