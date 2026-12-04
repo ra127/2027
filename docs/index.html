@@ -40,6 +40,7 @@
 
 <section class="card" id="crypto">
 <div class="verdict"><h2>Crypto: exit or buy?</h2><span id="verdict"></span></div>
+<div class="rec"><span id="recword" class="word">—</span><p><b id="rectext"></b><small>Based on the three signals below. Information, not financial advice.</small></p></div>
 <p class="sub" id="sigsrc"></p>
 <div class="row2">
 <div id="signals"></div>
@@ -123,6 +124,11 @@ function render(d) {
   const st = sells >= 2 ? 'sell' : buys >= 2 ? 'buy' : 'neutral';
   $('lede').textContent = d.summary + ' Updated ' + d.updated + '. Information only, not financial advice.';
   $('verdict').replaceChildren(el('span', {className: 'pill s-' + st, textContent: sells >= 2 ? 'Exit signals: ' + sells + ' of ' + sig.length : buys >= 2 ? 'No exit signal. ' + buys + ' of ' + sig.length + ' in buy zone' : 'No clear signal'}));
+  const rw = sells >= 2 ? 'SELL' : buys >= 2 ? 'BUY' : 'HOLD';
+  $('recword').textContent = rw; $('recword').className = 'word w-' + rw.toLowerCase();
+  $('rectext').textContent = rw === 'SELL' ? sells + ' of ' + sig.length + ' exit signals are on. Historically a good time to plan your exit.'
+    : rw === 'BUY' ? buys + ' of ' + sig.length + ' signals are in the buy zone and none say exit. Prices are depressed; not a time to sell.'
+    : 'Signals are mixed. No strong reason to buy more or to sell now.';
   $('sigsrc').textContent = d.signals_note;
   $('signals').replaceChildren(...sig.map(r => {
     const dot = el('div', {className: 'dot'}); dot.style.left = Math.max(2, Math.min(98, r.pos * 100)) + '%';
@@ -138,7 +144,7 @@ function render(d) {
     el('td', {className: 'n ' + (r.chg_24h < 0 ? 'down' : 'up'), textContent: pct(r.chg_24h)}), el('td', {className: 'n', textContent: pct(r.pct_below_ath)}))));
   $('assetnote').textContent = d.crypto_assets.map(r => r.asset + ' high ' + usd(r.ath) + ' (' + r.ath_date + ')').join(', ') + '.';
   const S = d.avgo_stats[0];
-  $('stats').replaceChildren(...[[usd(S.close), 'Close, ' + S.close_date], [usd(S.premarket), 'Latest quote'], [String(S.rsi14), 'RSI 14'], [usd(S.target_avg), 'Avg analyst target'], [S.earnings_date, 'Next earnings']]
+  $('stats').replaceChildren(...[[usd(S.close), 'Close, ' + S.close_date], [usd(S.premarket), 'Latest quote'], [usd(S.target_avg), 'Avg analyst target']]
     .map(([v, l]) => el('div', {className: 'stat'}, el('b', {textContent: v}), el('span', {textContent: l}))));
   $('watch').replaceChildren(...d.avgo_watch.map(r => el('li', {}, el('span', {className: 'when', textContent: r.when}), el('div', {}, el('b', {textContent: r.item}), el('p', {textContent: r.detail})))));
   const pill = v => el('span', {className: 'pill s-' + (/worth/i.test(v) ? 'buy' : /pass/i.test(v) ? 'sell' : 'neutral'), textContent: v});

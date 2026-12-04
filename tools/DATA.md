@@ -36,7 +36,7 @@
 ```json
 {
  "id": "fng",
- "signal": "Crowd sentiment",
+ "signal": "Market mood",
  "metric": "Crypto Fear & Greed index (0 to 100)",
  "value": 13,
  "display": "13, extreme fear",
