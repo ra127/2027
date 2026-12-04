@@ -145,11 +145,10 @@ function render(d) {
   const st = sells >= 2 ? 'sell' : buys >= 2 ? 'buy' : 'neutral';
   $('lede').textContent = d.summary + ' Updated ' + d.updated + '. Information only, not financial advice.';
   $('verdict').replaceChildren(el('span', {className: 'pill s-' + st, textContent: sells >= 2 ? 'Exit signals: ' + sells + ' of ' + sig.length : buys >= 2 ? 'No exit signal. ' + buys + ' of ' + sig.length + ' in buy zone' : 'No clear signal'}));
-  const rw = sells >= 2 ? 'SELL' : buys >= 2 ? 'BUY' : 'HOLD';
-  $('recword').textContent = rw; $('recword').className = 'word w-' + rw.toLowerCase();
+  const rw = sells >= 2 ? 'SELL' : 'NO ACTION';
+  $('recword').textContent = rw; $('recword').className = 'word w-' + (rw === 'SELL' ? 'sell' : 'none');
   $('rectext').textContent = rw === 'SELL' ? sells + ' of ' + sig.length + ' exit signals are on. Historically a good time to plan your exit.'
-    : rw === 'BUY' ? buys + ' of ' + sig.length + ' signals are in the buy zone and none say exit. Prices are depressed; not a time to sell.'
-    : 'Signals are mixed. No strong reason to buy more or to sell now.';
+    : 'Fewer than 2 of ' + sig.length + ' exit signals are on. Nothing to do for now.';
   $('sigsrc').textContent = d.signals_note;
   $('signals').replaceChildren(...sig.map(r => {
     const dot = el('div', {className: 'dot'}); dot.style.left = Math.max(2, Math.min(98, r.pos * 100)) + '%';

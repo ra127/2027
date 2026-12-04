@@ -59,7 +59,7 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 .card th,.card td,.sig,.watch li{border-color:color-mix(in srgb,var(--tint,var(--line)) 22%,var(--line))}
 .rec{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 16px;border-radius:10px;background:var(--bg);border:1px solid color-mix(in srgb,var(--tint) 30%,var(--line))}
 .rec .word{font-size:34px;font-weight:800;letter-spacing:.02em;line-height:1;padding:8px 18px;border-radius:8px;color:#fff}
-.rec .w-buy{background:var(--ok)}.rec .w-sell{background:var(--bad)}.rec .w-hold{background:light-dark(#8a6d0b,#c9a227)}
+.rec .w-buy{background:var(--ok)}.rec .w-sell{background:var(--bad)}.rec .w-none{background:var(--mut)}
 .rec p{margin:0;flex:1 1 260px;font-size:15px}
 .rec small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
 button{color:light-dark(#fff,#0b1020)}button.ghost{color:var(--ink)}
