@@ -127,8 +127,8 @@ async function liveRefresh() {
 }
 $('refresh').addEventListener('click', liveRefresh);
 
-// Trader overconfidence, live: average funding rate across large altcoins on Binance perpetuals.
-const ALTS = ['ETH','SOL','XRP','DOGE','BNB','ADA','AVAX','LINK','LTC','DOT','TRX','SUI'];
+// Trader overconfidence, live: volume-weighted funding across all altcoin perpetuals on Binance.
+const STABLE = new Set(['BTC','USDC','FDUSD','TUSD','USDP','DAI','BUSD','USDE','USD1','PYUSD','RLUSD','EUR','EURI']);
 let fundingDone = false, czk = null;
 const TARGET = 537;
 // Holding period toward the Czech 3-year time test (gains tax-free after 3 years).
@@ -173,15 +173,21 @@ async function liveCzk() {
 async function liveFunding() {
   if (fundingDone || !D) return; fundingDone = true;
   try {
-    const r = await fetch('https://fapi.binance.com/fapi/v1/premiumIndex', {cache: 'no-store'});
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const rows = (await r.json()).filter(x => ALTS.includes(String(x.symbol).replace(/USDT$/, '')) && /USDT$/.test(x.symbol));
-    if (rows.length < 6) throw new Error('too few coins');
-    const v = rows.reduce((a, x) => a + parseFloat(x.lastFundingRate), 0) / rows.length * 100;
+    const get = async u => { const r = await fetch('https://fapi.binance.com/fapi/v1/' + u, {cache: 'no-store'}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+    const [info, prem, tick] = await Promise.all([get('exchangeInfo'), get('premiumIndex'), get('ticker/24hr')]);
+    // Every crypto perpetual quoted in USDT, minus Bitcoin, stablecoins and stock/commodity contracts.
+    const alts = new Set(info.symbols.filter(x => x.contractType === 'PERPETUAL' && x.status === 'TRADING' && x.quoteAsset === 'USDT'
+      && x.underlyingType === 'COIN' && !STABLE.has(x.baseAsset)).map(x => x.symbol));
+    const vol = Object.fromEntries(tick.map(x => [x.symbol, parseFloat(x.quoteVolume) || 0]));
+    let w = 0, sum = 0, n = 0;
+    for (const x of prem) { if (!alts.has(x.symbol)) continue; const f = parseFloat(x.lastFundingRate), v = vol[x.symbol] || 0; if (!isFinite(f) || !v) continue; sum += f * v; w += v; n++; }
+    if (n < 50) throw new Error('too few coins');
+    const v = sum / w * 100;
     const sig = D.crypto_signals.find(x => x.id === 'funding'); if (!sig) return;
     sig.value = v; sig.state = v > 0.05 ? 'sell' : v < 0 ? 'buy' : 'neutral';
     sig.pos = Math.max(0.02, Math.min(0.98, 0.25 + v * 12));
-    sig.display = v.toFixed(4) + '% per 8h, live average of ' + rows.length + ' altcoins';
+    sig.metric = 'Average funding rate across the whole altcoin market: every Binance altcoin perpetual, weighted by 24h trading volume. It is what traders betting on a rise with borrowed money pay every 8 hours.';
+    sig.display = v.toFixed(4) + '% per 8h, live, across ' + n + ' altcoins';
     render(D);
   } catch (e) { /* keep the weekly value */ }
 }
