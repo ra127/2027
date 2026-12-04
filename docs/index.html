@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f1ea">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12110e">
+<meta name="apple-mobile-web-app-title" content="Investments">
+<link rel="preload" href="fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="robots" content="noindex,nofollow">
 <title>Investments</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -15,6 +19,7 @@
 <body>
 <div id="gate" class="gate" hidden>
 <main class="gate-box">
+<img class="mark" src="icon.svg" alt="">
 <h1>Investments</h1>
 <p class="muted">Enter your passphrase.</p>
 <form id="login" autocomplete="on">
@@ -30,22 +35,29 @@
 </div>
 
 <div id="app" hidden>
-<div class="wrap">
-<header class="top">
-<div>
-<h1>Investments dashboard</h1>
-<p class="lede" id="lede"></p>
+<header class="bar-top">
+<div class="bar-in">
+<div class="bar-row">
+<div class="brand"><img src="icon.svg" alt="">Investments</div>
+<div class="topbtns"><button id="theme" class="ghost" type="button">Dark</button><button id="lock" class="ghost" type="button">Lock</button></div>
 </div>
-<div class="topbtns"><button id="theme" class="ghost" type="button">Dark mode</button><button id="lock" class="ghost" type="button">Lock</button></div>
+<nav class="jump" aria-label="Sections"><a href="#top" class="on">This week</a><a href="#crypto">Crypto</a><a href="#broadcom">Broadcom</a><a href="#preipo">Pre-IPO</a></nav>
+</div>
 </header>
+<div class="wrap">
+<section class="hero" id="top">
+<p class="eyebrow" id="updated">This week</p>
+<p class="lede" id="lede"></p>
+<p class="fine">Not financial advice.</p>
+</section>
 
 <section class="card" id="crypto">
-<div class="verdict"><h2>Crypto: sell or wait</h2><span id="verdict"></span></div>
+<div class="sec-head"><div><p class="eyebrow">01 · Crypto</p><h2>Sell or wait</h2></div><span id="verdict"></span></div>
 <div class="rec"><span id="recword" class="word">—</span><p><b id="rectext"></b><small>From the three signals below. Not financial advice.</small></p></div>
 <p class="sub" id="sigsrc"></p>
 <div class="row2">
-<div id="signals"></div>
-<div class="scroll">
+<div id="signals" class="panel"></div>
+<div class="scroll assets-box">
 <table><thead><tr><th>Coin</th><th class="n">Price</th><th class="n">24h</th><th class="n">From high</th></tr></thead><tbody id="assets"></tbody></table>
 <p class="note" id="assetnote"></p>
 </div>
@@ -53,18 +65,18 @@
 </section>
 
 <section class="card" id="broadcom">
-<h2>Broadcom (AVGO): levels for the week</h2>
+<div class="sec-head"><div><p class="eyebrow">02 · Broadcom (AVGO)</p><h2>Levels for the week</h2></div></div>
 <p class="sub">Levels come from several chart sources and options data. Read them as zones, not exact prices.</p>
 <div class="stats" id="stats"></div>
-<div class="live"><button id="refresh" type="button">Refresh now</button><p id="livemsg" class="sub" role="status">Refresh moves the blue dot to the live price. The levels stay as set this week.</p></div>
+<div class="live"><button id="refresh" type="button">Refresh now</button><p id="livemsg" class="sub" role="status">Refresh moves the gold dot to the live price. The levels stay as set this week.</p></div>
 <div class="row2">
 <div class="ladder" id="ladder" role="img" aria-label="Broadcom support and resistance levels around the latest price"></div>
-<div><h3>What to watch</h3><ul class="watch" id="watch"></ul></div>
+<div class="watch-box"><h3>What to watch</h3><ul class="watch" id="watch"></ul></div>
 </div>
 </section>
 
 <section class="card" id="preipo">
-<h2>Halal pre-IPO deals you can buy</h2>
+<div class="sec-head"><div><p class="eyebrow">03 · Pre-IPO</p><h2>Halal deals you can buy</h2></div></div>
 <p class="sub">Halal companies only: no interest-based lending, alcohol, gambling, pork, adult content, weapons, tobacco or known heavy debt. Private companies don't publish full accounts, so debt levels can't be fully checked.</p>
 <div class="scroll" id="livebox"><table class="stack"><thead><tr><th>Company</th><th>Where to buy</th><th>Last valuation</th><th>IPO status</th><th>View</th><th>Why</th></tr></thead><tbody id="deals"></tbody></table></div>
 <p class="note" id="nolive" hidden>No halal deal is confirmed open right now. EquityZen has offered the companies below before. Log in there to see what's open.</p>
@@ -178,7 +190,8 @@ function render(d) {
   D = d;
   const sig = d.crypto_signals, sells = sig.filter(r => r.state === 'sell').length, buys = sig.filter(r => r.state === 'buy').length;
   const st = sells >= 2 ? 'sell' : buys >= 2 ? 'buy' : 'neutral';
-  $('lede').textContent = d.summary + ' Updated ' + d.updated + '. Not financial advice.';
+  $('lede').textContent = d.summary;
+  $('updated').textContent = 'This week · updated ' + new Date(d.updated + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long'});
   $('verdict').replaceChildren(el('span', {className: 'pill s-' + st, textContent: sells >= 2 ? 'Exit signals: ' + sells + ' of ' + sig.length : buys >= 2 ? 'No exit signals' : sells + ' of ' + sig.length + ' exit signals on'}));
   const rw = sells >= 2 ? 'SELL' : 'NO ACTION';
   $('recword').textContent = rw; $('recword').className = 'word w-' + (rw === 'SELL' ? 'sell' : 'none');
@@ -190,7 +203,7 @@ function render(d) {
     const b = el('span', {textContent: 'Exit: ' + r.sell_when}); b.style.textAlign = 'right';
     return el('div', {className: 'sig'},
       el('div', {className: 'sig-top'}, el('h3', {textContent: r.signal}), el('span', {className: 'pill s-' + r.state, textContent: LABEL[r.state] || r.state})),
-      el('div', {}, el('span', {textContent: r.display}), el('span', {className: 'sub', textContent: ' · ' + r.metric})),
+      el('div', {className: 'sig-val'}, el('span', {textContent: r.display}), el('span', {className: 'sub', textContent: r.metric})),
       el('div', {className: 'track'}, dot),
       el('div', {className: 'ends'}, el('span', {textContent: 'Buy: ' + r.buy_when}), b));
   }));
@@ -200,7 +213,7 @@ function render(d) {
   $('assetnote').textContent = d.crypto_assets.map(r => r.asset + ' high ' + usd(r.ath) + ' (' + r.ath_date + ')').join(', ') + '.';
   const S = d.avgo_stats[0];
   $('stats').replaceChildren(...[[usd(S.close), 'Close, ' + S.close_date], [usd(S.premarket), 'Latest quote'], [usd(S.target_avg), 'Avg analyst target'], ['—', '$1 in CZK'], ['—', 'To my $537 target']]
-    .map(([v, l]) => el('div', {className: 'stat'}, el('b', {textContent: v}), el('span', {textContent: l}))));
+    .map(([v, l]) => el('div', {className: 'stat' + (l.includes('$537') ? ' goal' : '')}, el('b', {textContent: v}), el('span', {textContent: l}))));
   $('stats').append(holdTile());
   $('watch').replaceChildren(...d.avgo_watch.map(r => el('li', {}, el('span', {className: 'when', textContent: r.when}), el('div', {}, el('b', {textContent: r.item}), el('p', {textContent: r.detail})))));
   const pill = v => el('span', {className: 'pill s-' + (/worth/i.test(v) ? 'buy' : /pass/i.test(v) ? 'sell' : 'neutral'), textContent: v});
@@ -216,6 +229,7 @@ function render(d) {
   $('excluded').textContent = out.length ? 'Left out as not halal: ' + out.map(r => r.company + ' (' + (r.halal_note || 'fails the screen') + ')').join('; ') : '';
   $('plats').replaceChildren(...d.platforms.map(r => el('tr', {}, el('td', {}, el('b', {textContent: r.platform})), el('td', {textContent: r.minimum}), el('td', {textContent: r.buyer_fee}), el('td', {textContent: r.czech}), el('td', {textContent: r.notes}))));
   $('foot').textContent = 'Sources: ' + d.sources + '.';
+  document.querySelectorAll('table.stack').forEach(t => { const h = [...t.querySelectorAll('th')].map(x => x.textContent); t.querySelectorAll('tbody tr').forEach(tr => [...tr.cells].forEach((c, i) => c.dataset.l = h[i] || '')); });
   $('gate').hidden = true; $('app').hidden = false;
   ladder();
   liveFunding();
@@ -283,9 +297,14 @@ $('lock').addEventListener('click', async () => { await store.clear(); D = null;
 
 const themeBtn = $('theme');
 const isDark = () => (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
-const syncTheme = () => { themeBtn.textContent = isDark() ? 'Light mode' : 'Dark mode'; ladder(); };
+const syncTheme = () => { themeBtn.textContent = isDark() ? 'Light' : 'Dark'; themeBtn.ariaLabel = isDark() ? 'Light mode' : 'Dark mode'; ladder(); };
 themeBtn.addEventListener('click', () => { const t = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch {} syncTheme(); });
 syncTheme();
+
+// Highlight the section in view in the top bar.
+const links = [...document.querySelectorAll('.jump a')];
+const spy = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), {rootMargin: '-120px 0px -60% 0px'});
+['top', 'crypto', 'broadcom', 'preipo'].forEach(id => spy.observe($(id)));
 
 boot();
 }
