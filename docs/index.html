@@ -108,7 +108,7 @@ async function liveRefresh() {
     msg.textContent = 'Live at ' + t + ': ' + usd(price) + '. ' +
       (res ? 'Next resistance ' + usd(res.price) + ' (' + res.level + '), ' + pc(res.price) + ' above. ' : 'Above all listed resistance. ') +
       (sup ? 'Next support ' + usd(sup.price) + ' (' + sup.level + '), ' + pc(sup.price).replace('-', '') + ' below.' : 'Below all listed support.');
-    ladder();
+    ladder(); showTarget();
   } catch (e) {
     msg.textContent = 'The live price could not be reached (' + e.message + '). The weekly levels still stand.';
   } finally { btn.disabled = false; }
@@ -118,6 +118,14 @@ $('refresh').addEventListener('click', liveRefresh);
 // Trader overconfidence, live: average funding rate across large altcoins on Binance perpetuals.
 const ALTS = ['ETH','SOL','XRP','DOGE','BNB','ADA','AVAX','LINK','LTC','DOT','TRX','SUI'];
 let fundingDone = false, czk = null;
+const TARGET = 537;
+function showTarget() {
+  const t = [...document.querySelectorAll('#stats .stat')].find(x => x.lastChild.textContent === 'To my $537 target');
+  const px = LIVE ? LIVE.price : D.avgo_stats[0].premarket;
+  if (!t || !isFinite(px)) return;
+  const g = (TARGET - px) / px * 100;
+  t.firstChild.textContent = g > 0 ? '+' + g.toFixed(1) + '%' : 'Reached';
+}
 async function liveCzk() {
   const show = () => { const t = [...document.querySelectorAll('#stats .stat')].find(x => x.lastChild.textContent === '$1 in CZK'); if (t && czk) t.firstChild.textContent = czk.toFixed(2) + ' Kč'; };
   if (czk) return show();
@@ -164,7 +172,7 @@ function render(d) {
     el('td', {className: 'n ' + (r.chg_24h < 0 ? 'down' : 'up'), textContent: pct(r.chg_24h)}), el('td', {className: 'n', textContent: pct(r.pct_below_ath)}))));
   $('assetnote').textContent = d.crypto_assets.map(r => r.asset + ' high ' + usd(r.ath) + ' (' + r.ath_date + ')').join(', ') + '.';
   const S = d.avgo_stats[0];
-  $('stats').replaceChildren(...[[usd(S.close), 'Close, ' + S.close_date], [usd(S.premarket), 'Latest quote'], [usd(S.target_avg), 'Avg analyst target'], ['—', '$1 in CZK']]
+  $('stats').replaceChildren(...[[usd(S.close), 'Close, ' + S.close_date], [usd(S.premarket), 'Latest quote'], [usd(S.target_avg), 'Avg analyst target'], ['—', '$1 in CZK'], ['—', 'To my $537 target']]
     .map(([v, l]) => el('div', {className: 'stat'}, el('b', {textContent: v}), el('span', {textContent: l}))));
   $('watch').replaceChildren(...d.avgo_watch.map(r => el('li', {}, el('span', {className: 'when', textContent: r.when}), el('div', {}, el('b', {textContent: r.item}), el('p', {textContent: r.detail})))));
   const pill = v => el('span', {className: 'pill s-' + (/worth/i.test(v) ? 'buy' : /pass/i.test(v) ? 'sell' : 'neutral'), textContent: v});
@@ -183,7 +191,7 @@ function render(d) {
   $('gate').hidden = true; $('app').hidden = false;
   ladder();
   liveFunding();
-  liveCzk();
+  liveCzk(); showTarget();
 }
 
 function ladder() {
