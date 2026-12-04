@@ -73,6 +73,7 @@
  "atr14": 14.1,
  "earnings_date": "2026-12-09",
  "target_avg": 518,
+ "usd_czk": 21.80,
  "target_n": 50
 }
 ```
@@ -120,3 +121,5 @@ Notes:
 - `preipo.halal` is `pass` or `fail` (Shariah screen: no interest-based lending or finance, alcohol, gambling, pork, adult, weapons, tobacco; fail on known heavy debt above about 33% of value). `preipo.halal_note` says why in one short sentence. Only `pass` rows are shown; `fail` rows are listed as left out. Never mark a company `Worth a look` unless it passes.
 - `preipo.where_to_buy` is the platform where Rabah (Czech resident, accredited) can buy now, e.g. `EquityZen`; `preipo.buy_status` is `live` only when an open buy offer is confirmed, else `unconfirmed`; `preipo.buy_note` explains (and must say how to buy when the platform is not EquityZen). Only `live` rows appear in the main table.
 - `preipo.view` is `Worth a look`, `Watch` or `Pass for now`.
+
+`avgo_stats.usd_czk`: USD to CZK market rate (koruna per $1) taken at the same time as the latest AVGO quote. The page shows it until a live rate loads, and as the fallback if no live source answers.

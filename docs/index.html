@@ -108,7 +108,7 @@ async function liveRefresh() {
     msg.textContent = 'Live at ' + t + ': ' + usd(price) + '. ' +
       (res ? 'Next resistance ' + usd(res.price) + ' (' + res.level + '), ' + pc(res.price) + ' above. ' : 'Above all listed resistance. ') +
       (sup ? 'Next support ' + usd(sup.price) + ' (' + sup.level + '), ' + pc(sup.price).replace('-', '') + ' below.' : 'Below all listed support.');
-    ladder(); showTarget();
+    ladder(); showTarget(); liveCzk();
   } catch (e) {
     msg.textContent = 'The live price could not be reached (' + e.message + '). The weekly levels still stand.';
   } finally { btn.disabled = false; }
@@ -137,10 +137,26 @@ function showTarget() {
   const g = (TARGET - px) / px * 100;
   t.firstChild.textContent = g > 0 ? '+' + g.toFixed(1) + '%' : 'Reached';
 }
+// USD->CZK: live market rate from the first source that answers, else this week's snapshot.
+const FX = [
+  ['https://api.coinbase.com/v2/exchange-rates?currency=USD', j => j.data.rates.CZK],
+  ['https://api.frankfurter.dev/v1/latest?base=USD&symbols=CZK', j => j.rates.CZK],
+  ['https://open.er-api.com/v6/latest/USD', j => j.rates.CZK],
+];
+function showCzk() {
+  const t = [...document.querySelectorAll('#stats .stat')].find(x => x.lastChild.textContent === '$1 in CZK');
+  const v = czk || D.avgo_stats[0].usd_czk;
+  if (t && isFinite(v)) t.firstChild.textContent = (+v).toFixed(2) + ' Kč';
+}
 async function liveCzk() {
-  const show = () => { const t = [...document.querySelectorAll('#stats .stat')].find(x => x.lastChild.textContent === '$1 in CZK'); if (t && czk) t.firstChild.textContent = czk.toFixed(2) + ' Kč'; };
-  if (czk) return show();
-  try { const r = await fetch('https://api.frankfurter.app/latest?from=USD&to=CZK', {cache: 'no-store'}); czk = (await r.json()).rates.CZK; show(); } catch (e) { /* leave the dash */ }
+  showCzk();
+  for (const [url, pick] of FX) {
+    try {
+      const r = await fetch(url, {cache: 'no-store'}); if (!r.ok) continue;
+      const v = parseFloat(pick(await r.json())); if (isFinite(v) && v > 5 && v < 60) { czk = v; break; }
+    } catch (e) { /* try the next source */ }
+  }
+  showCzk();
 }
 async function liveFunding() {
   if (fundingDone || !D) return; fundingDone = true;
