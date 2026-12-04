@@ -64,9 +64,12 @@
 </section>
 
 <section class="card" id="preipo">
-<h2>Halal pre-IPO deals worth a look</h2>
+<h2>Halal pre-IPO deals you can buy</h2>
 <p class="sub">Only companies that pass a halal business screen are shown: no interest-based lending, alcohol, gambling, pork, adult content, weapons or tobacco, and no known heavy debt. Private companies don't publish full accounts, so the financial ratios can't be fully verified. Check live availability in your EquityZen account.</p>
-<div class="scroll"><table class="stack"><thead><tr><th>Company</th><th>Last valuation</th><th>IPO status</th><th>Halal</th><th>View</th><th>Why</th></tr></thead><tbody id="deals"></tbody></table></div>
+<div class="scroll" id="livebox"><table class="stack"><thead><tr><th>Company</th><th>Where to buy</th><th>Last valuation</th><th>IPO status</th><th>View</th><th>Why</th></tr></thead><tbody id="deals"></tbody></table></div>
+<p class="note" id="nolive" hidden>No halal deal is confirmed as open to buy right now. The companies below are halal and EquityZen has offered them before; check your EquityZen account for an open offer.</p>
+<details id="watchbox" open><summary><b>Halal watchlist, open offer not yet confirmed</b></summary>
+<div class="scroll"><table class="stack"><thead><tr><th>Company</th><th>Platform</th><th>Availability</th><th>View</th><th>Why</th></tr></thead><tbody id="watchrows"></tbody></table></div></details>
 <p class="note" id="excluded"></p>
 <h3>EquityZen vs Forge vs Clarity, for a Czech resident</h3>
 <div class="scroll"><table class="stack"><thead><tr><th>Platform</th><th>Minimum</th><th>Buyer fee</th><th>Open to you?</th><th>Notes</th></tr></thead><tbody id="plats"></tbody></table></div>
@@ -162,8 +165,14 @@ function render(d) {
   $('watch').replaceChildren(...d.avgo_watch.map(r => el('li', {}, el('span', {className: 'when', textContent: r.when}), el('div', {}, el('b', {textContent: r.item}), el('p', {textContent: r.detail})))));
   const pill = v => el('span', {className: 'pill s-' + (/worth/i.test(v) ? 'buy' : /pass/i.test(v) ? 'sell' : 'neutral'), textContent: v});
   const ok = d.preipo.filter(r => r.halal === 'pass'), out = d.preipo.filter(r => r.halal !== 'pass');
-  $('deals').replaceChildren(...ok.map(r => el('tr', {}, el('td', {}, el('b', {textContent: r.company})), el('td', {textContent: r.valuation}), el('td', {textContent: r.ipo}),
-    el('td', {}, el('span', {className: 'pill s-buy', textContent: 'Halal', title: r.halal_note || ''})), el('td', {}, pill(r.view)), el('td', {textContent: r.why}))));
+  const live = ok.filter(r => r.buy_status === 'live'), watch = ok.filter(r => r.buy_status !== 'live');
+  const where = r => { const td = el('td', {}, el('b', {textContent: r.where_to_buy || '—'})); if (r.where_to_buy && r.where_to_buy !== 'EquityZen') td.append(el('div', {className: 'note', textContent: 'Not on EquityZen. ' + (r.buy_note || '')})); return td; };
+  const row = r => el('tr', {}, el('td', {}, el('b', {textContent: r.company})), where(r), el('td', {textContent: r.valuation}), el('td', {textContent: r.ipo}),
+    el('td', {}, pill(r.view)), el('td', {textContent: r.why}));
+  $('deals').replaceChildren(...live.map(row));
+  $('nolive').hidden = live.length > 0; $('livebox').hidden = live.length === 0;
+  $('watchrows').replaceChildren(...watch.map(r => el('tr', {}, el('td', {}, el('b', {textContent: r.company})), el('td', {textContent: r.where_to_buy || '—'}), el('td', {textContent: r.buy_note || ''}), el('td', {}, pill(r.view)), el('td', {textContent: r.why}))));
+  $('watchbox').hidden = watch.length === 0;
   $('excluded').textContent = out.length ? 'Left out as not halal: ' + out.map(r => r.company + ' (' + (r.halal_note || 'fails the screen') + ')').join('; ') : '';
   $('plats').replaceChildren(...d.platforms.map(r => el('tr', {}, el('td', {}, el('b', {textContent: r.platform})), el('td', {textContent: r.minimum}), el('td', {textContent: r.buyer_fee}), el('td', {textContent: r.czech}), el('td', {textContent: r.notes}))));
   $('foot').textContent = 'Sources: ' + d.sources + '.';
