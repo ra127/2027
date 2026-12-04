@@ -119,6 +119,25 @@ async function liveRefresh() {
 }
 $('refresh').addEventListener('click', liveRefresh);
 
+// Trader overconfidence, live: average funding rate across large altcoins on Binance perpetuals.
+const ALTS = ['ETH','SOL','XRP','DOGE','BNB','ADA','AVAX','LINK','LTC','DOT','TRX','SUI'];
+let fundingDone = false;
+async function liveFunding() {
+  if (fundingDone || !D) return; fundingDone = true;
+  try {
+    const r = await fetch('https://fapi.binance.com/fapi/v1/premiumIndex', {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const rows = (await r.json()).filter(x => ALTS.includes(String(x.symbol).replace(/USDT$/, '')) && /USDT$/.test(x.symbol));
+    if (rows.length < 6) throw new Error('too few coins');
+    const v = rows.reduce((a, x) => a + parseFloat(x.lastFundingRate), 0) / rows.length * 100;
+    const sig = D.crypto_signals.find(x => x.id === 'funding'); if (!sig) return;
+    sig.value = v; sig.state = v > 0.05 ? 'sell' : v < 0 ? 'buy' : 'neutral';
+    sig.pos = Math.max(0.02, Math.min(0.98, 0.25 + v * 12));
+    sig.display = v.toFixed(4) + '% per 8h, live average of ' + rows.length + ' altcoins';
+    render(D);
+  } catch (e) { /* keep the weekly value */ }
+}
+
 function render(d) {
   D = d;
   const sig = d.crypto_signals, sells = sig.filter(r => r.state === 'sell').length, buys = sig.filter(r => r.state === 'buy').length;
@@ -154,6 +173,7 @@ function render(d) {
   $('foot').textContent = 'Sources: ' + d.sources + '.';
   $('gate').hidden = true; $('app').hidden = false;
   ladder();
+  liveFunding();
 }
 
 function ladder() {
