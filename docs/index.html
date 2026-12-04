@@ -10,6 +10,7 @@
 <link rel="icon" href="icon-512.png" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
 </head>
 <body>
 <div id="gate" class="gate" hidden>
@@ -35,7 +36,7 @@
 <h1>Investments dashboard</h1>
 <p class="lede" id="lede"></p>
 </div>
-<button id="lock" class="ghost" type="button">Lock</button>
+<div class="topbtns"><button id="theme" class="ghost" type="button">Dark mode</button><button id="lock" class="ghost" type="button">Lock</button></div>
 </header>
 
 <section class="card" id="crypto">
@@ -213,6 +214,12 @@ $('login').addEventListener('submit', async e => {
 });
 
 $('lock').addEventListener('click', async () => { await store.clear(); D = null; $('app').hidden = true; $('p').value = ''; $('gate').hidden = false; });
+
+const themeBtn = $('theme');
+const isDark = () => (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+const syncTheme = () => { themeBtn.textContent = isDark() ? 'Light mode' : 'Dark mode'; ladder(); };
+themeBtn.addEventListener('click', () => { const t = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch {} syncTheme(); });
+syncTheme();
 
 boot();
 }
