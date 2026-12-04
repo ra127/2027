@@ -16,7 +16,7 @@
 <div id="gate" class="gate" hidden>
 <main class="gate-box">
 <h1>Investments</h1>
-<p class="muted">Private page. Enter your passphrase to unlock.</p>
+<p class="muted">Enter your passphrase.</p>
 <form id="login" autocomplete="on">
 <label for="u">Username</label>
 <input id="u" name="username" autocomplete="username" value="rabah" required>
@@ -40,8 +40,8 @@
 </header>
 
 <section class="card" id="crypto">
-<div class="verdict"><h2>Crypto: exit or buy?</h2><span id="verdict"></span></div>
-<div class="rec"><span id="recword" class="word">—</span><p><b id="rectext"></b><small>Based on the three signals below. Information, not financial advice.</small></p></div>
+<div class="verdict"><h2>Crypto: sell or wait</h2><span id="verdict"></span></div>
+<div class="rec"><span id="recword" class="word">—</span><p><b id="rectext"></b><small>From the three signals below. Not financial advice.</small></p></div>
 <p class="sub" id="sigsrc"></p>
 <div class="row2">
 <div id="signals"></div>
@@ -54,9 +54,9 @@
 
 <section class="card" id="broadcom">
 <h2>Broadcom (AVGO): levels for the week</h2>
-<p class="sub">Levels combine several technical sources and options positioning. Treat them as zones, not exact prices.</p>
+<p class="sub">Levels come from several chart sources and options data. Read them as zones, not exact prices.</p>
 <div class="stats" id="stats"></div>
-<div class="live"><button id="refresh" type="button">Refresh now</button><p id="livemsg" class="sub" role="status">Refresh moves the blue dot to the live price; the levels stay as this week's analysis.</p></div>
+<div class="live"><button id="refresh" type="button">Refresh now</button><p id="livemsg" class="sub" role="status">Refresh moves the blue dot to the live price. The levels stay as set this week.</p></div>
 <div class="row2">
 <div class="ladder" id="ladder" role="img" aria-label="Broadcom support and resistance levels around the latest price"></div>
 <div><h3>What to watch</h3><ul class="watch" id="watch"></ul></div>
@@ -65,10 +65,10 @@
 
 <section class="card" id="preipo">
 <h2>Halal pre-IPO deals you can buy</h2>
-<p class="sub">Only companies that pass a halal business screen are shown: no interest-based lending, alcohol, gambling, pork, adult content, weapons or tobacco, and no known heavy debt. Private companies don't publish full accounts, so the financial ratios can't be fully verified. Check live availability in your EquityZen account.</p>
+<p class="sub">Halal companies only: no interest-based lending, alcohol, gambling, pork, adult content, weapons, tobacco or known heavy debt. Private companies don't publish full accounts, so debt levels can't be fully checked.</p>
 <div class="scroll" id="livebox"><table class="stack"><thead><tr><th>Company</th><th>Where to buy</th><th>Last valuation</th><th>IPO status</th><th>View</th><th>Why</th></tr></thead><tbody id="deals"></tbody></table></div>
-<p class="note" id="nolive" hidden>No halal deal is confirmed as open to buy right now. The companies below are halal and EquityZen has offered them before; check your EquityZen account for an open offer.</p>
-<details id="watchbox" open><summary><b>Halal watchlist, open offer not yet confirmed</b></summary>
+<p class="note" id="nolive" hidden>No halal deal is confirmed open right now. EquityZen has offered the companies below before. Log in there to see what's open.</p>
+<details id="watchbox" open><summary><b>Halal watchlist (no confirmed offer)</b></summary>
 <div class="scroll"><table class="stack"><thead><tr><th>Company</th><th>Platform</th><th>Availability</th><th>View</th><th>Why</th></tr></thead><tbody id="watchrows"></tbody></table></div></details>
 <p class="note" id="excluded"></p>
 <h3>EquityZen vs Forge vs Clarity, for a Czech resident</h3>
@@ -93,7 +93,7 @@ let D = null, LIVE = null;
 // hours it reflects where the stock is indicated, not the last Nasdaq trade.
 async function liveRefresh() {
   const btn = $('refresh'), msg = $('livemsg');
-  btn.disabled = true; msg.textContent = 'Fetching the live price...';
+  btn.disabled = true; msg.textContent = 'Getting the live price...';
   try {
     const r = await fetch('https://fapi.binance.com/fapi/v1/ticker/price?symbol=AVGOUSDT', {cache: 'no-store'});
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -110,7 +110,7 @@ async function liveRefresh() {
       (sup ? 'Next support ' + usd(sup.price) + ' (' + sup.level + '), ' + pc(sup.price).replace('-', '') + ' below.' : 'Below all listed support.');
     ladder(); showTarget(); liveCzk();
   } catch (e) {
-    msg.textContent = 'The live price could not be reached (' + e.message + '). The weekly levels still stand.';
+    msg.textContent = 'Couldn\'t get the live price (' + e.message + '). The weekly levels still apply.';
   } finally { btn.disabled = false; }
 }
 $('refresh').addEventListener('click', liveRefresh);
@@ -178,12 +178,12 @@ function render(d) {
   D = d;
   const sig = d.crypto_signals, sells = sig.filter(r => r.state === 'sell').length, buys = sig.filter(r => r.state === 'buy').length;
   const st = sells >= 2 ? 'sell' : buys >= 2 ? 'buy' : 'neutral';
-  $('lede').textContent = d.summary + ' Updated ' + d.updated + '. Information only, not financial advice.';
-  $('verdict').replaceChildren(el('span', {className: 'pill s-' + st, textContent: sells >= 2 ? 'Exit signals: ' + sells + ' of ' + sig.length : buys >= 2 ? 'No exit signal. ' + buys + ' of ' + sig.length + ' in buy zone' : 'No clear signal'}));
+  $('lede').textContent = d.summary + ' Updated ' + d.updated + '. Not financial advice.';
+  $('verdict').replaceChildren(el('span', {className: 'pill s-' + st, textContent: sells >= 2 ? 'Exit signals: ' + sells + ' of ' + sig.length : buys >= 2 ? 'No exit signals' : sells + ' of ' + sig.length + ' exit signals on'}));
   const rw = sells >= 2 ? 'SELL' : 'NO ACTION';
   $('recword').textContent = rw; $('recword').className = 'word w-' + (rw === 'SELL' ? 'sell' : 'none');
-  $('rectext').textContent = rw === 'SELL' ? sells + ' of ' + sig.length + ' exit signals are on. Historically a good time to plan your exit.'
-    : 'Fewer than 2 of ' + sig.length + ' exit signals are on. Nothing to do for now.';
+  $('rectext').textContent = rw === 'SELL' ? sells + ' of ' + sig.length + ' exit signals are on. Time to plan your exit.'
+    : 'Fewer than 2 of ' + sig.length + ' exit signals are on. Nothing to do.';
   $('sigsrc').textContent = d.signals_note;
   $('signals').replaceChildren(...sig.map(r => {
     const dot = el('div', {className: 'dot'}); dot.style.left = Math.max(2, Math.min(98, r.pos * 100)) + '%';
@@ -276,7 +276,7 @@ $('login').addEventListener('submit', async e => {
     const data = await decryptData(priv, await fetchJSON('data.enc.json'));
     if ($('trust').checked) await store.put(priv); else await store.clear();
     msg.textContent = ''; render(data);
-  } catch { msg.textContent = 'Unlocked, but the data could not be read. It may be mid-update; try again shortly.'; }
+  } catch { msg.textContent = 'Unlocked, but the data didn\'t load. It may be updating. Try again in a minute.'; }
 });
 
 $('lock').addEventListener('click', async () => { await store.clear(); D = null; $('app').hidden = true; $('p').value = ''; $('gate').hidden = false; });
