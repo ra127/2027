@@ -53,7 +53,6 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}}
 .live{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.live p{flex:1 1 280px;margin:0;font-size:14px}
 #crypto{--tint:light-dark(#0f8b7d,#3cc9b6)}
-#broadcom{--tint:light-dark(#5a4fcf,#a39bff)}
 #preipo{--tint:light-dark(#c4513a,#f08a73)}
 .card{background:color-mix(in srgb,var(--tint,var(--line)) 7%,var(--pan));border-color:color-mix(in srgb,var(--tint,var(--line)) 28%,var(--line));border-top:5px solid var(--tint,var(--line))}
 .card h2{color:var(--tint,var(--ink))}
@@ -64,4 +63,6 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 .rec p{margin:0;flex:1 1 260px;font-size:15px}
 .rec small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
 button{color:light-dark(#fff,#0b1020)}button.ghost{color:var(--ink)}
-#broadcom #refresh{background:var(--tint);border-color:var(--tint)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+#broadcom.card{background:var(--bg);border-color:var(--line);border-top:5px solid var(--line)}
+.topbtns{display:flex;gap:8px;flex-wrap:wrap}
