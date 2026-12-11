@@ -17,6 +17,8 @@ names = ["crypto_assets", "crypto_signals", "avgo_levels", "avgo_stats", "avgo_w
 payload = json.loads((data_dir / "meta.json").read_text())
 for n in names:
     payload[n] = json.loads((data_dir / f"{n}.json").read_text())
+if (data_dir / "avgo_analysts.json").exists():  # optional: per-analyst price targets
+    payload["avgo_analysts"] = json.loads((data_dir / "avgo_analysts.json").read_text())
 
 keys = json.loads((site_dir / "keys.json").read_text())
 pub = serialization.load_der_public_key(base64.b64decode(keys["pub"]))

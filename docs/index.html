@@ -41,7 +41,7 @@
 <div class="brand"><img src="icon.svg" alt="">Investments</div>
 <div class="topbtns"><button id="theme" class="ghost" type="button">Dark</button><button id="lock" class="ghost" type="button">Lock</button></div>
 </div>
-<nav class="jump" aria-label="Sections"><a href="#top" class="on">This week</a><a href="#crypto">Crypto</a><a href="#broadcom">Broadcom</a><a href="#preipo">Pre-IPO</a></nav>
+<nav class="jump" aria-label="Sections"><a href="#top" class="on">This week</a><a href="#crypto">Crypto</a><a href="#broadcom">Broadcom</a><a href="#analysts">Analysts</a><a href="#preipo">Pre-IPO</a></nav>
 </div>
 </header>
 <div class="wrap">
@@ -69,15 +69,22 @@
 <p class="sub">Levels come from several chart sources and options data. Read them as zones, not exact prices.</p>
 <div class="stats" id="stats"></div>
 <div class="tracker" id="tracker" hidden></div>
-<div class="live"><button id="refresh" type="button">Refresh now</button><p id="livemsg" class="sub" role="status">Refresh moves the gold dot to the live price. The levels stay as set this week.</p></div>
+<div class="live"><button id="refresh" type="button">Refresh now</button><p id="livemsg" class="sub" role="status">Refresh moves the blue dot to the live price. The levels stay as set this week.</p></div>
 <div class="row2">
 <div class="ladder" id="ladder" role="img" aria-label="Broadcom support and resistance levels around the latest price"></div>
 <div class="watch-box"><h3>What to watch</h3><ul class="watch" id="watch"></ul></div>
 </div>
 </section>
 
+<section class="card" id="analysts" hidden>
+<div class="sec-head"><div><p class="eyebrow">03 · Broadcom analysts</p><h2>Who says what</h2></div></div>
+<p class="sub" id="ancons"></p>
+<ul class="anlist" id="anrows"></ul>
+<p class="note" id="annote"></p>
+</section>
+
 <section class="card" id="preipo">
-<div class="sec-head"><div><p class="eyebrow">03 · Pre-IPO</p><h2>Halal deals you can buy</h2></div></div>
+<div class="sec-head"><div><p class="eyebrow">04 · Pre-IPO</p><h2>Halal deals you can buy</h2></div></div>
 <p class="sub">Halal companies only: no interest-based lending, alcohol, gambling, pork, adult content, weapons, tobacco or known heavy debt. Private companies don't publish full accounts, so debt levels can't be fully checked.</p>
 <div class="scroll" id="livebox"><table class="stack"><thead><tr><th>Company</th><th>Where to buy</th><th>Last valuation</th><th>IPO status</th><th>View</th><th>Why</th></tr></thead><tbody id="deals"></tbody></table></div>
 <p class="note" id="nolive" hidden>No halal deal is confirmed open right now. EquityZen has offered the companies below before. Log in there to see what's open.</p>
@@ -133,7 +140,7 @@ const STABLE = new Set(['BTC','USDC','FDUSD','TUSD','USDP','DAI','BUSD','USDE','
 let fundingDone = false, czk = null;
 // Personal tracker. Average price, goal price and buy date live only in personal.enc.json,
 // which only the passphrase opens. The page shows percentages and a gauge, never money.
-let P = null, autoLive = false;
+let P = null, A = null, autoLive = false;
 const SVGNS = 'http://www.w3.org/2000/svg';
 const sv = (tag, a = {}, txt) => { const e = document.createElementNS(SVGNS, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
 function barRow(label, value, valClass, track, scale) {
@@ -163,7 +170,7 @@ function gauge(v) {
   g.append(sv('polygon', {points: [tip, p1, p2].map(q => q.map(n => n.toFixed(2)).join(',')).join(' '), class: 'g-needle'}));
   g.append(sv('circle', {cx, cy, r: 9, class: 'g-hub'}), sv('circle', {cx, cy, r: 3.5, class: 'g-pin'}));
   return el('div', {className: 'trow tgauge'}, g,
-    el('div', {className: 'gread'}, el('b', {className: v > 100 ? 'up' : '', textContent: String(Math.round(v))}), el('span', {textContent: '% of goal'})));
+    el('div', {className: 'gread'}, el('b', {className: v > 100 ? 'up' : '', textContent: String(Math.round(v))})));
 }
 function tracker() {
   const box = $('tracker'); if (!box) return;
@@ -253,8 +260,9 @@ function render(d) {
     el('td', {className: 'n ' + (r.chg_24h < 0 ? 'down' : 'up'), textContent: pct(r.chg_24h)}), el('td', {className: 'n', textContent: pct(r.pct_below_ath)}))));
   $('assetnote').textContent = d.crypto_assets.map(r => r.asset + ' high ' + usd(r.ath) + ' (' + r.ath_date + ')').join(', ') + '.';
   const S = d.avgo_stats[0];
-  $('stats').replaceChildren(...[[usd(S.close), 'Close, ' + S.close_date], [usd(S.premarket), 'Latest quote'], [usd(S.target_avg), 'Avg analyst target'], ['—', '$1 in CZK']]
-    .map(([v, l]) => el('div', {className: 'stat'}, el('b', {textContent: v}), el('span', {textContent: l}))));
+  $('stats').replaceChildren(...[[usd(S.close), 'Close, ' + S.close_date], [usd(S.target_avg), 'Avg analyst target ›', '#analysts'], ['—', '$1 in CZK']]
+    .map(([v, l, href]) => el(href ? 'a' : 'div', href ? {className: 'stat link', href} : {className: 'stat'}, el('b', {textContent: v}), el('span', {textContent: l}))));
+  analysts(d.avgo_analysts || A);
   $('watch').replaceChildren(...d.avgo_watch.map(r => el('li', {}, el('span', {className: 'when', textContent: r.when}), el('div', {}, el('b', {textContent: r.item}), el('p', {textContent: r.detail})))));
   const pill = v => el('span', {className: 'pill s-' + (/worth/i.test(v) ? 'buy' : /pass/i.test(v) ? 'sell' : 'neutral'), textContent: v});
   const ok = d.preipo.filter(r => r.halal === 'pass'), out = d.preipo.filter(r => r.halal !== 'pass');
@@ -312,7 +320,23 @@ const ro = new ResizeObserver(ladder); ro.observe($('ladder'));
 
 async function fetchJSON(u) { const r = await fetch(u + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }
 
-async function loadPersonal(priv) { try { P = await decryptData(priv, await fetchJSON('personal.enc.json')); } catch { P = null; } }
+async function loadPersonal(priv) {
+  try { P = await decryptData(priv, await fetchJSON('personal.enc.json')); } catch { P = null; }
+  try { A = await decryptData(priv, await fetchJSON('analysts.enc.json')); } catch { A = null; }
+}
+function analysts(a) {
+  const box = $('analysts'); if (!a || !a.rows || !a.rows.length) { box.hidden = true; return; }
+  const dt = x => x ? new Date(x + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}) : '—';
+  $('ancons').textContent = a.consensus || '';
+  $('anrows').replaceChildren(...[...a.rows].sort((x, y) => y.target - x.target).map(r => {
+    const ch = r.prev ? (r.target > r.prev ? 'up' : r.target < r.prev ? 'down' : '') : '';
+    return el('li', {},
+      el('div', {}, el('b', {textContent: r.firm}), el('span', {className: 'note', textContent: [r.analyst, r.rating, dt(r.date)].filter(Boolean).join(' · ')})),
+      el('div', {className: 'antgt'}, el('b', {textContent: usd(r.target)}), el('span', {className: 'note ' + ch, textContent: r.prev ? (ch === 'up' ? '▲ from ' : ch === 'down' ? '▼ from ' : 'was ') + usd(r.prev) : ''})));
+  }));
+  $('annote').textContent = 'As of ' + dt(a.as_of) + '. Sources: ' + (a.sources || '') + '.';
+  box.hidden = false;
+}
 
 async function boot() {
   const saved = await store.get();

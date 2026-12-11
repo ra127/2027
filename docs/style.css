@@ -1,4 +1,4 @@
-/* Investments: a private ledger. Warm paper, ink, one brass accent, serif figures. */
+/* Investments: a private ledger. Warm paper, ink, one blue accent, serif figures. */
 @font-face{font-family:"Source Serif";src:url(fonts/source-serif-4.woff2) format("woff2");font-weight:200 900;font-display:swap}
 [hidden]{display:none!important}
 :root{
@@ -11,7 +11,7 @@
   --line:light-dark(#ddd6c8,#302d27);
   --ok:light-dark(#1f7a4d,#62c08f);
   --bad:light-dark(#b23a2c,#ee7d6e);
-  --acc:light-dark(#9a6417,#dcaa5e);
+  --acc:light-dark(#2f5d9e,#86aee8);
   --serif:"Source Serif","Iowan Old Style","Charter",Georgia,serif;
   --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,"Segoe UI",sans-serif;
   --r:14px;
@@ -186,3 +186,10 @@ details[open] summary::before{content:"\2212"}
 @media(min-width:760px){.tracker{grid-template-columns:1.2fr 1fr;align-items:center;gap:32px;padding:22px 26px}.tgauge{border-top:0;border-left:1px solid var(--line);padding:0 0 0 26px}}
 .tscale.q{position:relative;display:block;height:14px}.tscale.q span{position:absolute;top:0;white-space:nowrap}
 .tscale.q span:nth-child(1){left:0}.tscale.q span:nth-child(2){left:33.333%;transform:translateX(-50%)}.tscale.q span:nth-child(3){left:66.666%;transform:translateX(-50%)}.tscale.q span:nth-child(4){right:0}
+a.stat.link{text-decoration:none;color:inherit}a.stat.link span{color:var(--acc);font-weight:600}a.stat.link:hover b{color:var(--acc)}
+@media(max-width:699px){.stats>.stat:last-child:nth-child(odd){grid-column:1/-1}}
+.anlist{list-style:none;margin:0;padding:0}
+.anlist li{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.anlist li>div{display:grid;gap:2px}.anlist li b{font-weight:600}
+.antgt{text-align:right;justify-items:end}.antgt b{font:600 20px/1.1 var(--serif);font-variant-numeric:lining-nums tabular-nums}
+.note.up{color:var(--ok)}.note.down{color:var(--bad)}
