@@ -151,3 +151,21 @@ details[open] summary::before{content:"\2212"}
   .wrap{padding-top:44px;gap:64px}
   .card{padding-top:24px}
 }
+
+/* Personal tracker: two thin bars and a half-circle gauge, percentages only. */
+.tracker{display:grid;gap:18px;max-width:520px}
+.trow{display:grid;gap:6px}
+.thead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--mut)}
+.thead b{color:var(--ink);font-variant-numeric:tabular-nums;font-size:15px}
+.tbar{position:relative;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.tbar>i{position:absolute;top:0;bottom:0;left:0;border-radius:3px;background:var(--acc)}
+.tbar.mid::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mut)}
+.tbar.mid>i{left:auto}.tbar.mid>i.up{background:var(--ok)}.tbar.mid>i.down{background:var(--bad)}
+.tbar.mid>i[style*="left:50%"]{left:50%}
+.gauge{width:100%;max-width:300px;height:auto;justify-self:center;overflow:visible}
+.g-base{stroke:var(--line)}.g-over{stroke:color-mix(in srgb,var(--ok) 45%,var(--line))}.g-fill{stroke:var(--acc)}
+.g-goal{stroke:var(--ink);stroke-width:3}
+.g-lab{font:12px var(--sans,system-ui);fill:var(--mut)}.g-goaltxt{fill:var(--ink);font-weight:600}
+.g-needle{stroke:var(--ink);stroke-width:3;stroke-linecap:round}.g-hub{fill:var(--ink)}
+.g-num{font:700 26px var(--sans,system-ui);fill:var(--ink);font-variant-numeric:tabular-nums}
+.g-overfill{stroke:var(--ok)}

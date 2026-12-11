@@ -68,6 +68,7 @@
 <div class="sec-head"><div><p class="eyebrow">02 · Broadcom (AVGO)</p><h2>Levels for the week</h2></div></div>
 <p class="sub">Levels come from several chart sources and options data. Read them as zones, not exact prices.</p>
 <div class="stats" id="stats"></div>
+<div class="tracker" id="tracker" hidden></div>
 <div class="live"><button id="refresh" type="button">Refresh now</button><p id="livemsg" class="sub" role="status">Refresh moves the gold dot to the live price. The levels stay as set this week.</p></div>
 <div class="row2">
 <div class="ladder" id="ladder" role="img" aria-label="Broadcom support and resistance levels around the latest price"></div>
@@ -120,7 +121,7 @@ async function liveRefresh() {
     msg.textContent = 'Live at ' + t + ': ' + usd(price) + '. ' +
       (res ? 'Next resistance ' + usd(res.price) + ' (' + res.level + '), ' + pc(res.price) + ' above. ' : 'Above all listed resistance. ') +
       (sup ? 'Next support ' + usd(sup.price) + ' (' + sup.level + '), ' + pc(sup.price).replace('-', '') + ' below.' : 'Below all listed support.');
-    ladder(); showTarget(); liveCzk();
+    ladder(); tracker(); liveCzk();
   } catch (e) {
     msg.textContent = 'Couldn\'t get the live price (' + e.message + '). The weekly levels still apply.';
   } finally { btn.disabled = false; }
@@ -130,24 +131,52 @@ $('refresh').addEventListener('click', liveRefresh);
 // Trader overconfidence, live: volume-weighted funding across all altcoin perpetuals on Binance.
 const STABLE = new Set(['BTC','USDC','FDUSD','TUSD','USDP','DAI','BUSD','USDE','USD1','PYUSD','RLUSD','EUR','EURI']);
 let fundingDone = false, czk = null;
-const TARGET = 537;
-// Holding period toward the Czech 3-year time test (gains tax-free after 3 years).
-const HELD_FROM = new Date(2025, 5, 15), TAX_FREE = new Date(2028, 5, 15);
-function holdTile() {
-  const now = new Date(), yrs = (now - HELD_FROM) / (365.25 * 864e5), f = Math.min(1, Math.max(0, yrs / 3));
-  const left = Math.ceil((TAX_FREE - now) / 864e5);
-  return el('div', {className: 'stat hold'},
-    el('b', {textContent: f >= 1 ? '3 yrs ✓' : yrs.toFixed(1) + ' / 3 yrs'}),
-    el('div', {className: 'bar', role: 'progressbar', ariaValueNow: Math.round(f * 100), ariaValueMin: 0, ariaValueMax: 100, ariaLabel: 'Holding period toward 3 years'},
-      el('i', {style: 'width:' + (f * 100).toFixed(1) + '%'})),
-    el('span', {textContent: f >= 1 ? 'Tax-free since 15 June 2028' : 'Tax-free 15 June 2028, ' + left + ' days left'}));
+// Personal tracker. Average price, goal price and buy date live only in personal.enc.json,
+// which only the passphrase opens. The page shows percentages and a gauge, never money.
+let P = null, autoLive = false;
+const SVGNS = 'http://www.w3.org/2000/svg';
+const sv = (tag, a = {}, txt) => { const e = document.createElementNS(SVGNS, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
+function barRow(label, value, track, caption) {
+  const r = el('div', {className: 'trow'}, el('div', {className: 'thead'}, el('span', {textContent: label}), el('b', {textContent: value})), track);
+  if (caption) r.append(el('p', {className: 'note', textContent: caption}));
+  return r;
 }
-function showTarget() {
-  const t = [...document.querySelectorAll('#stats .stat')].find(x => x.lastChild.textContent === 'To my $537 target');
+function gauge(v) {
+  const W = 260, cx = 130, cy = 130, R = 104, sw = 16, MAX = 150;
+  const pt = (x, r = R) => { const a = Math.PI * (1 - Math.min(MAX, Math.max(0, x)) / MAX); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
+  const arc = (x0, x1) => { const [a, b] = pt(x0), [c, d] = pt(x1); return `M${a.toFixed(1)} ${b.toFixed(1)} A${R} ${R} 0 0 1 ${c.toFixed(1)} ${d.toFixed(1)}`; };
+  const g = sv('svg', {viewBox: `0 0 ${W} 178`, class: 'gauge', role: 'img', 'aria-label': '% of goal: ' + Math.round(v)});
+  g.append(sv('path', {d: arc(0, 100), class: 'g-base', 'stroke-width': sw, fill: 'none'}));
+  g.append(sv('path', {d: arc(100, 150), class: 'g-over', 'stroke-width': sw, fill: 'none'}));
+  if (v > 0) g.append(sv('path', {d: arc(0, Math.min(v, 100)), class: 'g-fill', 'stroke-width': sw, fill: 'none'}));
+  if (v > 100) g.append(sv('path', {d: arc(100, Math.min(v, 150)), class: 'g-overfill', 'stroke-width': sw, fill: 'none'}));
+  const [t1x, t1y] = pt(100, R + sw / 2 + 4), [t2x, t2y] = pt(100, R - sw / 2 - 4);
+  g.append(sv('line', {x1: t1x, y1: t1y, x2: t2x, y2: t2y, class: 'g-goal'}));
+  const [gx, gy] = pt(100, R + sw / 2 + 14); g.append(sv('text', {x: gx + 4, y: gy, class: 'g-lab g-goaltxt', 'text-anchor': 'start'}, 'goal'));
+  for (const x of [0, 50, 100, 150]) { const [lx, ly] = pt(x, R - sw / 2 - 16); g.append(sv('text', {x: lx, y: ly + 4, class: 'g-lab', 'text-anchor': 'middle'}, String(x))); }
+  const [nx, ny] = pt(v, R - sw / 2 - 30);
+  g.append(sv('line', {x1: cx, y1: cy, x2: nx, y2: ny, class: 'g-needle'}));
+  g.append(sv('circle', {cx, cy, r: 6, class: 'g-hub'}));
+  g.append(sv('text', {x: cx, y: cy + 34, class: 'g-num', 'text-anchor': 'middle'}, String(Math.round(v))));
+  return el('div', {className: 'trow'}, el('div', {className: 'thead'}, el('span', {textContent: '% of goal'})), g);
+}
+function tracker() {
+  const box = $('tracker'); if (!box) return;
+  if (!P || !D) { box.hidden = true; return; }
   const px = LIVE ? LIVE.price : D.avgo_stats[0].premarket;
-  if (!t || !isFinite(px)) return;
-  const g = (TARGET - px) / px * 100;
-  t.firstChild.textContent = g > 0 ? '+' + g.toFixed(1) + '%' : 'Reached';
+  const from = new Date(P.held_from + 'T00:00'), free = new Date(from); free.setFullYear(from.getFullYear() + 3);
+  const f = Math.min(1, Math.max(0, (Date.now() - from) / (free - from)));
+  const freeTxt = free.toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'});
+  const timeBar = el('div', {className: 'tbar', role: 'progressbar', ariaValueNow: Math.round(f * 100), ariaValueMin: 0, ariaValueMax: 100, ariaLabel: 'Time held toward 3 years'}, el('i', {style: 'width:' + (f * 100).toFixed(1) + '%'}));
+  const gl = (px - P.avg_price) / P.avg_price * 100, half = Math.min(50, Math.abs(gl)) / 50 * 50;
+  const glBar = el('div', {className: 'tbar mid', role: 'meter', ariaLabel: 'Gain or loss vs my average price', ariaValueNow: gl.toFixed(1)},
+    el('i', {className: gl >= 0 ? 'up' : 'down', style: (gl >= 0 ? 'left:50%' : 'right:50%') + ';width:' + half.toFixed(1) + '%'}));
+  const sign = gl >= 0 ? '+' : '−';
+  box.replaceChildren(
+    barRow('Time held', Math.floor(f * 100) + '%', timeBar, f >= 1 ? 'Tax-free since ' + freeTxt : 'Tax-free ' + freeTxt),
+    barRow('vs my average price', sign + Math.abs(gl).toFixed(1) + '%', glBar),
+    gauge(px / P.goal_price * 100));
+  box.hidden = false;
 }
 // USD->CZK: live market rate from the first source that answers, else this week's snapshot.
 const FX = [
@@ -218,9 +247,8 @@ function render(d) {
     el('td', {className: 'n ' + (r.chg_24h < 0 ? 'down' : 'up'), textContent: pct(r.chg_24h)}), el('td', {className: 'n', textContent: pct(r.pct_below_ath)}))));
   $('assetnote').textContent = d.crypto_assets.map(r => r.asset + ' high ' + usd(r.ath) + ' (' + r.ath_date + ')').join(', ') + '.';
   const S = d.avgo_stats[0];
-  $('stats').replaceChildren(...[[usd(S.close), 'Close, ' + S.close_date], [usd(S.premarket), 'Latest quote'], [usd(S.target_avg), 'Avg analyst target'], ['—', '$1 in CZK'], ['—', 'To my $537 target']]
-    .map(([v, l]) => el('div', {className: 'stat' + (l.includes('$537') ? ' goal' : '')}, el('b', {textContent: v}), el('span', {textContent: l}))));
-  $('stats').append(holdTile());
+  $('stats').replaceChildren(...[[usd(S.close), 'Close, ' + S.close_date], [usd(S.premarket), 'Latest quote'], [usd(S.target_avg), 'Avg analyst target'], ['—', '$1 in CZK']]
+    .map(([v, l]) => el('div', {className: 'stat'}, el('b', {textContent: v}), el('span', {textContent: l}))));
   $('watch').replaceChildren(...d.avgo_watch.map(r => el('li', {}, el('span', {className: 'when', textContent: r.when}), el('div', {}, el('b', {textContent: r.item}), el('p', {textContent: r.detail})))));
   const pill = v => el('span', {className: 'pill s-' + (/worth/i.test(v) ? 'buy' : /pass/i.test(v) ? 'sell' : 'neutral'), textContent: v});
   const ok = d.preipo.filter(r => r.halal === 'pass'), out = d.preipo.filter(r => r.halal !== 'pass');
@@ -239,7 +267,8 @@ function render(d) {
   $('gate').hidden = true; $('app').hidden = false;
   ladder();
   liveFunding();
-  liveCzk(); showTarget();
+  liveCzk(); tracker();
+  if (!autoLive) { autoLive = true; liveRefresh(); }
 }
 
 function ladder() {
@@ -277,10 +306,12 @@ const ro = new ResizeObserver(ladder); ro.observe($('ladder'));
 
 async function fetchJSON(u) { const r = await fetch(u + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }
 
+async function loadPersonal(priv) { try { P = await decryptData(priv, await fetchJSON('personal.enc.json')); } catch { P = null; } }
+
 async function boot() {
   const saved = await store.get();
   if (saved) {
-    try { render(await decryptData(saved, await fetchJSON('data.enc.json'))); return; }
+    try { const d = await decryptData(saved, await fetchJSON('data.enc.json')); await loadPersonal(saved); render(d); return; }
     catch { await store.clear(); }
   }
   $('gate').hidden = false;
@@ -295,11 +326,11 @@ $('login').addEventListener('submit', async e => {
   try {
     const data = await decryptData(priv, await fetchJSON('data.enc.json'));
     if ($('trust').checked) await store.put(priv); else await store.clear();
-    msg.textContent = ''; render(data);
+    await loadPersonal(priv); msg.textContent = ''; render(data);
   } catch { msg.textContent = 'Unlocked, but the data didn\'t load. It may be updating. Try again in a minute.'; }
 });
 
-$('lock').addEventListener('click', async () => { await store.clear(); D = null; $('app').hidden = true; $('p').value = ''; $('gate').hidden = false; });
+$('lock').addEventListener('click', async () => { await store.clear(); D = null; P = null; $('app').hidden = true; $('p').value = ''; $('gate').hidden = false; });
 
 const themeBtn = $('theme');
 const isDark = () => (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';

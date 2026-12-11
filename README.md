@@ -1,1 +1,43 @@
-# 2027
+# 2027: investments dashboard
+
+A private dashboard at https://ra127.github.io/2027/, locked with a passphrase. It has three parts: crypto (sell or wait), Broadcom (weekly levels plus a personal tracker) and halal pre-IPO deals. Information only, not financial advice.
+
+## How it runs
+
+```
+ Every Monday 07:52 Prague                      Your browser (on open / Refresh now)
+ ┌──────────────────────────────┐               ┌───────────────────────────────────────┐
+ │ Claude scheduled task        │               │ docs/index.html                       │
+ │ (fresh cloud session)        │               │  1. passphrase -> unlock private key  │
+ │  web research: prices, F&G,  │               │     (docs/keys.json, PBKDF2 + AES)    │
+ │  AVGO levels, halal deals    │               │  2. decrypt data.enc.json (weekly)    │
+ │  writes 8 JSON files (temp)  │               │     and personal.enc.json (tracker)   │
+ │  tools/build.py -> encrypt   │               │  3. live fetches:                     │
+ │  PR + squash merge to main   │──push──┐      │     Binance: AVGO price, alt funding  │
+ └──────────────────────────────┘        │      │     Coinbase/Frankfurter/er-api: CZK  │
+                                         ▼      └───────────────────────────────────────┘
+                              GitHub repo ra127/2027 (public)                ▲
+                              docs/ served by GitHub Pages ──────────────────┘
+```
+
+- **Hosting:** GitHub Pages serves `docs/` from `main`. The repo is public, so everything personal is encrypted.
+- **Weekly refresh:** a Claude scheduled task runs every Monday at 07:52 Prague time. It researches fresh data, writes the plain JSON outside the repo, runs `tools/build.py` to make `docs/data.enc.json`, and merges a PR. It needs no secret and never edits the page code or `personal.enc.json`.
+- **Live data in the page:** the AVGO price (Binance AVGOUSDT perpetual), altcoin funding across all Binance altcoin perpetuals, and the USD to CZK rate. If a live source fails, the weekly snapshot is shown.
+
+## Files
+
+- `docs/index.html`, `docs/style.css`, `docs/crypto.js`: the page and its decryption code.
+- `docs/keys.json`: public key, plus the private key encrypted with your passphrase. Never change it.
+- `docs/data.enc.json`: the week's market data, encrypted. Format in `tools/DATA.md`.
+- `docs/personal.enc.json`: your average price, goal price and buy date, encrypted. The page turns these into percentages only.
+- `tools/build.py`: encrypts the weekly data. Usage: `python3 tools/build.py <data_dir> docs`.
+- `tools/seal.py`: encrypts the personal settings. Usage: `python3 tools/seal.py <personal.json> docs`. Run it only when those settings change.
+- `docs/setup.html`: one-time page that created the lock.
+
+## The lock
+
+Each file gets a fresh AES-256-GCM key, wrapped with an RSA-OAEP-3072 public key. The private key sits in `keys.json`, encrypted with a key derived from your passphrase (PBKDF2-SHA256, 600,000 rounds). A trusted Mac keeps the unlocked key in the browser as a non-extractable key. **Lock** removes it.
+
+## Broadcom tracker
+
+Three rows, all from the live price: time held toward the 3-year Czech tax-free mark, gain or loss against your average price (centred at 0%), and a 0 to 150 "% of goal" gauge with 100 as the goal. No money amounts appear anywhere on the page.
