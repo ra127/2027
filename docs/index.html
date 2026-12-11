@@ -136,29 +136,34 @@ let fundingDone = false, czk = null;
 let P = null, autoLive = false;
 const SVGNS = 'http://www.w3.org/2000/svg';
 const sv = (tag, a = {}, txt) => { const e = document.createElementNS(SVGNS, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
-function barRow(label, value, track, caption) {
-  const r = el('div', {className: 'trow'}, el('div', {className: 'thead'}, el('span', {textContent: label}), el('b', {textContent: value})), track);
-  if (caption) r.append(el('p', {className: 'note', textContent: caption}));
-  return r;
+function barRow(label, value, valClass, track, scale) {
+  return el('div', {className: 'trow'},
+    el('div', {className: 'thead'}, el('span', {className: 'tlab', textContent: label}), el('b', {className: 'tval ' + (valClass || ''), textContent: value})),
+    track, el('div', {className: 'tscale' + (scale.length === 4 ? ' q' : '')}, ...scale.map(t => el('span', {textContent: t}))));
 }
 function gauge(v) {
-  const W = 260, cx = 130, cy = 130, R = 104, sw = 16, MAX = 150;
-  const pt = (x, r = R) => { const a = Math.PI * (1 - Math.min(MAX, Math.max(0, x)) / MAX); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
-  const arc = (x0, x1) => { const [a, b] = pt(x0), [c, d] = pt(x1); return `M${a.toFixed(1)} ${b.toFixed(1)} A${R} ${R} 0 0 1 ${c.toFixed(1)} ${d.toFixed(1)}`; };
-  const g = sv('svg', {viewBox: `0 0 ${W} 178`, class: 'gauge', role: 'img', 'aria-label': '% of goal: ' + Math.round(v)});
-  g.append(sv('path', {d: arc(0, 100), class: 'g-base', 'stroke-width': sw, fill: 'none'}));
-  g.append(sv('path', {d: arc(100, 150), class: 'g-over', 'stroke-width': sw, fill: 'none'}));
-  if (v > 0) g.append(sv('path', {d: arc(0, Math.min(v, 100)), class: 'g-fill', 'stroke-width': sw, fill: 'none'}));
-  if (v > 100) g.append(sv('path', {d: arc(100, Math.min(v, 150)), class: 'g-overfill', 'stroke-width': sw, fill: 'none'}));
-  const [t1x, t1y] = pt(100, R + sw / 2 + 4), [t2x, t2y] = pt(100, R - sw / 2 - 4);
-  g.append(sv('line', {x1: t1x, y1: t1y, x2: t2x, y2: t2y, class: 'g-goal'}));
-  const [gx, gy] = pt(100, R + sw / 2 + 14); g.append(sv('text', {x: gx + 4, y: gy, class: 'g-lab g-goaltxt', 'text-anchor': 'start'}, 'goal'));
-  for (const x of [0, 50, 100, 150]) { const [lx, ly] = pt(x, R - sw / 2 - 16); g.append(sv('text', {x: lx, y: ly + 4, class: 'g-lab', 'text-anchor': 'middle'}, String(x))); }
-  const [nx, ny] = pt(v, R - sw / 2 - 30);
-  g.append(sv('line', {x1: cx, y1: cy, x2: nx, y2: ny, class: 'g-needle'}));
-  g.append(sv('circle', {cx, cy, r: 6, class: 'g-hub'}));
-  g.append(sv('text', {x: cx, y: cy + 34, class: 'g-num', 'text-anchor': 'middle'}, String(Math.round(v))));
-  return el('div', {className: 'trow'}, el('div', {className: 'thead'}, el('span', {textContent: '% of goal'})), g);
+  const W = 300, H = 186, cx = 150, cy = 150, R = 112, sw = 12, MAX = 150;
+  const ang = x => Math.PI * (1 - Math.min(MAX, Math.max(0, x)) / MAX);
+  const pt = (x, r = R) => [cx + r * Math.cos(ang(x)), cy - r * Math.sin(ang(x))];
+  const arc = (x0, x1, r = R) => { const [a, b] = pt(x0, r), [c, d] = pt(x1, r); return `M${a.toFixed(2)} ${b.toFixed(2)} A${r} ${r} 0 0 1 ${c.toFixed(2)} ${d.toFixed(2)}`; };
+  const g = sv('svg', {viewBox: `0 0 ${W} ${H}`, class: 'gauge', role: 'img', 'aria-label': Math.round(v) + ' percent of goal'});
+  g.append(sv('path', {d: arc(0, 100), class: 'g-track'}), sv('path', {d: arc(100, 150), class: 'g-zone'}));
+  if (v > 0.5) g.append(sv('path', {d: arc(0, Math.min(v, 100)), class: 'g-fill'}));
+  if (v > 100) g.append(sv('path', {d: arc(100, Math.min(v, 150)), class: 'g-overfill'}));
+  for (let x = 0; x <= 150; x += 10) {
+    const major = x % 50 === 0, [ax, ay] = pt(x, R + sw / 2 + 4), [bx, by] = pt(x, R + sw / 2 + (major ? 11 : 7));
+    g.append(sv('line', {x1: ax, y1: ay, x2: bx, y2: by, class: major ? 'g-tick major' : 'g-tick'}));
+    if (major && x !== 100) { const [lx, ly] = pt(x, R - sw / 2 - 14); g.append(sv('text', {x: lx, y: ly + 4, class: 'g-lab', 'text-anchor': x === 0 ? 'start' : x === 150 ? 'end' : 'middle'}, String(x))); }
+  }
+  const [k1x, k1y] = pt(100, R - sw / 2 - 3), [k2x, k2y] = pt(100, R + sw / 2 + 14);
+  g.append(sv('line', {x1: k1x, y1: k1y, x2: k2x, y2: k2y, class: 'g-goal'}));
+  const [gx, gy] = pt(100, R + sw / 2 + 24); g.append(sv('text', {x: gx, y: gy, class: 'g-goaltxt', 'text-anchor': 'middle'}, 'GOAL 100'));
+  const a = ang(v), L = R - sw / 2 - 26, w = 4.5, tip = [cx + L * Math.cos(a), cy - L * Math.sin(a)];
+  const p1 = [cx + w * Math.cos(a + Math.PI / 2), cy - w * Math.sin(a + Math.PI / 2)], p2 = [cx + w * Math.cos(a - Math.PI / 2), cy - w * Math.sin(a - Math.PI / 2)];
+  g.append(sv('polygon', {points: [tip, p1, p2].map(q => q.map(n => n.toFixed(2)).join(',')).join(' '), class: 'g-needle'}));
+  g.append(sv('circle', {cx, cy, r: 9, class: 'g-hub'}), sv('circle', {cx, cy, r: 3.5, class: 'g-pin'}));
+  return el('div', {className: 'trow tgauge'}, g,
+    el('div', {className: 'gread'}, el('b', {className: v > 100 ? 'up' : '', textContent: String(Math.round(v))}), el('span', {textContent: '% of goal'})));
 }
 function tracker() {
   const box = $('tracker'); if (!box) return;
@@ -166,15 +171,16 @@ function tracker() {
   const px = LIVE ? LIVE.price : D.avgo_stats[0].premarket;
   const from = new Date(P.held_from + 'T00:00'), free = new Date(from); free.setFullYear(from.getFullYear() + 3);
   const f = Math.min(1, Math.max(0, (Date.now() - from) / (free - from)));
-  const freeTxt = free.toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'});
-  const timeBar = el('div', {className: 'tbar', role: 'progressbar', ariaValueNow: Math.round(f * 100), ariaValueMin: 0, ariaValueMax: 100, ariaLabel: 'Time held toward 3 years'}, el('i', {style: 'width:' + (f * 100).toFixed(1) + '%'}));
-  const gl = (px - P.avg_price) / P.avg_price * 100, half = Math.min(50, Math.abs(gl)) / 50 * 50;
+  const mon = d => d.toLocaleDateString('en-GB', {month: 'short', year: 'numeric'});
+  const timeBar = el('div', {className: 'tbar', role: 'progressbar', ariaValueNow: Math.round(f * 100), ariaValueMin: 0, ariaValueMax: 100, ariaLabel: 'Time held toward 3 years'},
+    el('i', {className: 'ticks'}), el('i', {className: 'fill', style: 'width:' + (f * 100).toFixed(1) + '%'}));
+  const gl = (px - P.avg_price) / P.avg_price * 100, w = Math.min(50, Math.abs(gl));
   const glBar = el('div', {className: 'tbar mid', role: 'meter', ariaLabel: 'Gain or loss vs my average price', ariaValueNow: gl.toFixed(1)},
-    el('i', {className: gl >= 0 ? 'up' : 'down', style: (gl >= 0 ? 'left:50%' : 'right:50%') + ';width:' + half.toFixed(1) + '%'}));
-  const sign = gl >= 0 ? '+' : '−';
+    el('i', {className: 'fill ' + (gl >= 0 ? 'up' : 'down'), style: (gl >= 0 ? 'left:50%' : 'right:50%') + ';width:' + w.toFixed(1) + '%'}));
   box.replaceChildren(
-    barRow('Time held', Math.floor(f * 100) + '%', timeBar, f >= 1 ? 'Tax-free since ' + freeTxt : 'Tax-free ' + freeTxt),
-    barRow('vs my average price', sign + Math.abs(gl).toFixed(1) + '%', glBar),
+    el('div', {className: 'tbars'},
+      barRow('Time held · tax-free at 3 yrs', Math.floor(f * 100) + '%', '', timeBar, [mon(from), '1 yr', '2 yr', mon(free)]),
+      barRow('vs my average price', (gl >= 0 ? '+' : '−') + Math.abs(gl).toFixed(1) + '%', gl >= 0 ? 'up' : 'down', glBar, ['−50%', '0', '+50%'])),
     gauge(px / P.goal_price * 100));
   box.hidden = false;
 }
