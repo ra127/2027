@@ -1,6 +1,6 @@
 # 2027: investments dashboard
 
-A private dashboard at https://ra127.github.io/2027/, locked with a passphrase. It has three parts: crypto (sell or wait), Broadcom (weekly levels plus a personal tracker) and halal pre-IPO deals. Information only, not financial advice.
+A private dashboard at https://ra127.github.io/2027/, locked with a passphrase. It has four parts: crypto (sell or wait), Broadcom (weekly levels plus a personal tracker), Broadcom analyst price targets, and halal pre-IPO deals. Information only, not financial advice.
 
 ## How it runs
 
@@ -10,8 +10,8 @@ A private dashboard at https://ra127.github.io/2027/, locked with a passphrase. 
  │ Claude scheduled task        │               │ docs/index.html                       │
  │ (fresh cloud session)        │               │  1. passphrase -> unlock private key  │
  │  web research: prices, F&G,  │               │     (docs/keys.json, PBKDF2 + AES)    │
- │  AVGO levels, halal deals    │               │  2. decrypt data.enc.json (weekly)    │
- │  writes 8 JSON files (temp)  │               │     and personal.enc.json (tracker)   │
+ │  AVGO levels, analyst targets│               │  2. decrypt data.enc.json (weekly)    │
+ │  halal deals; JSON files temp│               │     and personal.enc.json (tracker)   │
  │  tools/build.py -> encrypt   │               │  3. live fetches:                     │
  │  PR + squash merge to main   │──push──┐      │     Binance: AVGO price, alt funding  │
  └──────────────────────────────┘        │      │     Coinbase/Frankfurter/er-api: CZK  │
@@ -28,10 +28,11 @@ A private dashboard at https://ra127.github.io/2027/, locked with a passphrase. 
 
 - `docs/index.html`, `docs/style.css`, `docs/crypto.js`: the page and its decryption code.
 - `docs/keys.json`: public key, plus the private key encrypted with your passphrase. Never change it.
-- `docs/data.enc.json`: the week's market data, encrypted. Format in `tools/DATA.md`.
+- `docs/data.enc.json`: the week's market data, encrypted. Format in `tools/DATA.md`. From the weekly run on, it also carries the per-analyst price targets (`avgo_analysts`).
+- `docs/analysts.enc.json`: the first analyst list (11 Dec 2026), used until the weekly data includes `avgo_analysts`.
 - `docs/personal.enc.json`: your average price, goal price and buy date, encrypted. The page turns these into percentages only.
 - `tools/build.py`: encrypts the weekly data. Usage: `python3 tools/build.py <data_dir> docs`.
-- `tools/seal.py`: encrypts the personal settings. Usage: `python3 tools/seal.py <personal.json> docs`. Run it only when those settings change.
+- `tools/seal.py`: encrypts a standalone file. Usage: `python3 tools/seal.py <file.json> docs [name]` (name defaults to `personal`). Run it only when the personal settings change.
 - `docs/setup.html`: one-time page that created the lock.
 
 ## The lock

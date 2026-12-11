@@ -123,3 +123,15 @@ Notes:
 - `preipo.view` is `Worth a look`, `Watch` or `Pass for now`.
 
 `avgo_stats.usd_czk`: USD to CZK market rate (koruna per $1) taken at the same time as the latest AVGO quote. The page shows it until a live rate loads, and as the fallback if no live source answers.
+
+## avgo_analysts.json (optional, picked up by build.py)
+
+Per-analyst Broadcom price targets, shown in the Analysts tab. Include each firm's latest target, newest first is not required (the page sorts by target).
+
+```json
+{"as_of": "2026-12-11",
+ "consensus": "One sentence: average target, number of analysts, rating split, with sources.",
+ "rows": [{"firm": "Robert W. Baird", "analyst": "Tristan Gerra", "rating": "Outperform", "target": 690, "prev": 630, "date": "2026-12-10"}],
+ "sources": "Benzinga, MarketBeat, StockAnalysis"}
+```
+`prev` is the firm's previous target or null; `analyst` may be "".
