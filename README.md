@@ -30,7 +30,7 @@ A private dashboard at https://ra127.github.io/2027/, locked with a passphrase. 
 - `docs/keys.json`: public key, plus the private key encrypted with your passphrase. Never change it.
 - `docs/data.enc.json`: the week's market data, encrypted. Format in `tools/DATA.md`. From the weekly run on, it also carries the per-analyst price targets (`avgo_analysts`).
 - `docs/analysts.enc.json`: the first analyst list (11 Dec 2026), used until the weekly data includes `avgo_analysts`.
-- `docs/personal.enc.json`: your average price, goal price and buy date, encrypted. The page turns these into percentages only.
+- `docs/personal.enc.json`: your average price, goal price, sell target and buy date, encrypted. The page turns these into percentages only.
 - `tools/build.py`: encrypts the weekly data. Usage: `python3 tools/build.py <data_dir> docs`.
 - `tools/seal.py`: encrypts a standalone file. Usage: `python3 tools/seal.py <file.json> docs [name]` (name defaults to `personal`). Run it only when the personal settings change.
 - `docs/setup.html`: one-time page that created the lock.
@@ -41,4 +41,4 @@ Each file gets a fresh AES-256-GCM key, wrapped with an RSA-OAEP-3072 public key
 
 ## Broadcom tracker
 
-Three rows, all from the live price: time held toward the 3-year Czech tax-free mark, gain or loss against your average price (centred at 0%), and a 0 to 150 "% of goal" gauge with 100 as the goal. No money amounts appear anywhere on the page.
+Four rows, all from the live price: time held toward the 3-year Czech tax-free mark, gain or loss against your average price (centred at 0%), how far the price still has to rise to your sell target, and a 0 to 150 "% of goal" gauge with 100 as the goal. No money amounts appear anywhere on the page.

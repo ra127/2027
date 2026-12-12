@@ -6,7 +6,7 @@ encrypted the same way as data.enc.json: a fresh AES-256-GCM key, wrapped with t
 public key in docs/keys.json. Only the passphrase can open it. The weekly refresh never
 touches this file.
 Usage: python3 tools/seal.py <file.json> docs [name]   (name defaults to "personal")
-personal fields: avg_price, goal_price, held_from (YYYY-MM-DD).
+personal fields: avg_price, goal_price, sell_target, held_from (YYYY-MM-DD).
 """
 import base64, json, os, sys
 from pathlib import Path
