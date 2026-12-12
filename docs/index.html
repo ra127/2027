@@ -187,7 +187,11 @@ function tracker() {
   box.replaceChildren(
     el('div', {className: 'tbars'},
       barRow('Time held · tax-free at 3 yrs', Math.floor(f * 100) + '%', '', timeBar, [mon(from), '1 yr', '2 yr', mon(free)]),
-      barRow('vs my average price', (gl >= 0 ? '+' : '−') + Math.abs(gl).toFixed(1) + '%', gl >= 0 ? 'up' : 'down', glBar, ['−50%', '0', '+50%'])),
+      barRow('vs my average price', (gl >= 0 ? '+' : '−') + Math.abs(gl).toFixed(1) + '%', gl >= 0 ? 'up' : 'down', glBar, ['−50%', '0', '+50%']),
+      ...(P.sell_target ? [(() => { const up = (P.sell_target - px) / px * 100, f = Math.min(1, px / P.sell_target);
+        return barRow('To my sell target', up > 0 ? '+' + up.toFixed(1) + '% to go' : 'Reached', up > 0 ? '' : 'up',
+          el('div', {className: 'tbar', role: 'progressbar', ariaValueNow: Math.round(f * 100), ariaValueMin: 0, ariaValueMax: 100, ariaLabel: 'Price toward my sell target'}, el('i', {className: 'fill', style: 'width:' + (f * 100).toFixed(1) + '%'})),
+          ['0', Math.round(f * 100) + '% of the way', 'target']); })()] : [])),
     gauge(px / P.goal_price * 100));
   box.hidden = false;
 }
