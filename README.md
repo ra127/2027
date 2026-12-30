@@ -13,7 +13,8 @@ A private dashboard at https://ra127.github.io/2027/, locked with a passphrase. 
  │  AVGO levels, analyst targets│               │  2. decrypt data.enc.json (weekly)    │
  │  halal deals; JSON files temp│               │     and personal.enc.json (tracker)   │
  │  tools/build.py -> encrypt   │               │  3. live fetches:                     │
- │  PR + squash merge to main   │──push──┐      │     Binance: AVGO price, alt funding  │
+ │  PR + squash merge to main   │──push──┐      │     Binance: AVGO price + daily       │
+ │     candles -> live levels; funding   │
  └──────────────────────────────┘        │      │     Coinbase/Frankfurter/er-api: CZK  │
                                          ▼      └───────────────────────────────────────┘
                               GitHub repo ra127/2027 (public)                ▲
@@ -22,7 +23,7 @@ A private dashboard at https://ra127.github.io/2027/, locked with a passphrase. 
 
 - **Hosting:** GitHub Pages serves `docs/` from `main`. The repo is public, so everything personal is encrypted.
 - **Weekly refresh:** a Claude scheduled task runs every Monday at 07:52 Prague time. It researches fresh data, writes the plain JSON outside the repo, runs `tools/build.py` to make `docs/data.enc.json`, and merges a PR. It needs no secret and never edits the page code or `personal.enc.json`.
-- **Live data in the page:** the AVGO price (Binance AVGOUSDT perpetual), altcoin funding across all Binance altcoin perpetuals, and the USD to CZK rate. If a live source fails, the weekly snapshot is shown.
+- **Live data in the page:** the AVGO price (Binance AVGOUSDT perpetual), fresh AVGO support and resistance levels worked out in the browser from Binance daily candles (pivot points, 20/50/100/200-day averages, 20 and 60-day highs and lows; they replace the weekly levels on every open and Refresh now), altcoin funding across all Binance altcoin perpetuals, and the USD to CZK rate. If a live source fails, the weekly snapshot is shown.
 
 ## Files
 
