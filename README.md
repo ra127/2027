@@ -14,7 +14,7 @@ A private dashboard at https://ra127.github.io/2027/, locked with a passphrase. 
  │  halal deals; JSON files temp│               │     and personal.enc.json (tracker)   │
  │  tools/build.py -> encrypt   │               │  3. live fetches:                     │
  │  PR + squash merge to main   │──push──┐      │     Binance: AVGO price + daily       │
- │     candles -> live levels; funding   │
+ │                              │               │     candles -> live levels; funding   │
  └──────────────────────────────┘        │      │     Coinbase/Frankfurter/er-api: CZK  │
                                          ▼      └───────────────────────────────────────┘
                               GitHub repo ra127/2027 (public)                ▲
